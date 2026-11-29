@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { apiFetch } from "@/lib/api";
+
+// локальная настройка всплывающих: браузер спросит сам в первый раз
+const POPUP_SETTING_KEY = "nf-popup-notifications";
+const POLL_SECONDS = 30;
 
 interface NotificationItem {
   id: number;
@@ -65,27 +69,111 @@ export default function NotificationsPage() {
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [permission, setPermission] = useState<string>("default");
+  const [popups, setPopups] = useState(false);
+  // последний увиденный идентификатор: всё что выше — всплывает
+  const lastSeenId = useRef<number | null>(null);
 
-  async function reload() {
+  useEffect(() => {
+    // настройка всплывающих из прошлых визитов
+    setPopups(localStorage.getItem(POPUP_SETTING_KEY) === "on");
+    if (typeof Notification !== "undefined") {
+      setPermission(Notification.permission);
+    }
+  }, []);
+
+  async function load(silent = false): Promise<NotificationItem[]> {
     try {
       const data = await apiFetch<{ items: NotificationItem[]; unread: number }>(
         "/api/v1/notifications",
       );
       setItems(data.items);
       setUnread(data.unread);
+      return data.items;
     } catch (e) {
-      setError((e as Error).message);
+      if (!silent) setError((e as Error).message);
+      return [];
     }
   }
 
   useEffect(() => {
-    reload();
+    load().then((loaded) => {
+      // запоминаем что уже видели: новые события посыплются при поллинге
+      lastSeenId.current = loaded.reduce((acc, i) => Math.max(acc, i.id), 0);
+    });
   }, []);
+
+  useEffect(() => {
+    // пока страница открыта: раз в полминуты проверяем новые события
+    const timer = setInterval(async () => {
+      const fresh = await load(true);
+      const prev = lastSeenId.current ?? 0;
+      const arrived = fresh.filter((i) => i.id > prev);
+      if (arrived.length > 0) {
+        lastSeenId.current = fresh.reduce((acc, i) => Math.max(acc, i.id), 0);
+        // всплываем только если разрешено и включено
+        const on = localStorage.getItem(POPUP_SETTING_KEY) === "on";
+        if (
+          on &&
+          typeof Notification !== "undefined" &&
+          Notification.permission === "granted"
+        ) {
+          for (const item of arrived) {
+            const { text } = describe(item);
+            try {
+              new Notification("не первая", { body: text, tag: `nf-${item.id}` });
+            } catch {
+              // браузер может отказать в показе, журнал всё равно актуален
+            }
+          }
+        }
+      }
+    }, POLL_SECONDS * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  async function askPermission() {
+    if (typeof Notification === "undefined") {
+      setError("ваш браузер не умеет показывать уведомления");
+      return;
+    }
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    if (result === "granted") {
+      localStorage.setItem(POPUP_SETTING_KEY, "on");
+      setPopups(true);
+      setNotice("уведомления будут всплывать");
+      try {
+        new Notification("не первая", { body: "теперь новые события будут всплывать" });
+      } catch {
+        // показ не критичен
+      }
+    } else {
+      setNotice("хорошо, события будут ждать вас на этой странице");
+    }
+  }
+
+  function togglePopups() {
+    if (popups) {
+      localStorage.setItem(POPUP_SETTING_KEY, "off");
+      setPopups(false);
+      setNotice("всплывающие отключены, события по-прежнему копятся здесь");
+      return;
+    }
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      localStorage.setItem(POPUP_SETTING_KEY, "on");
+      setPopups(true);
+      setNotice("всплывающие включены");
+    } else {
+      // разрешение ещё не спрашивали или запретили: спрашиваем заново
+      askPermission();
+    }
+  }
 
   async function readOne(id: number) {
     try {
       await apiFetch(`/api/v1/notifications/${id}/read`, { method: "POST" });
-      await reload();
+      await load(true);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -95,7 +183,18 @@ export default function NotificationsPage() {
     try {
       await apiFetch("/api/v1/notifications/read-all", { method: "POST" });
       setNotice("все события отмечены прочитанными");
-      await reload();
+      await load(true);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function clearAll() {
+    try {
+      await apiFetch("/api/v1/notifications", { method: "DELETE" });
+      setNotice("журнал очищен, новые события появятся как обычно");
+      lastSeenId.current = 0;
+      await load(true);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -104,18 +203,34 @@ export default function NotificationsPage() {
   return (
     <main>
       <h1>уведомления</h1>
+
+      {permission === "default" ? (
+        <p style={{ border: "1px solid #888", padding: "0.5rem" }}>
+          разрешить платформе присылать вам уведомления? события будут всплывать на
+          экране, пока сайт открыт
+          <button type="button" onClick={askPermission} style={{ marginLeft: "0.5rem" }}>
+            разрешить
+          </button>
+        </p>
+      ) : null}
+      {permission === "denied" ? (
+        <p>
+          всплывающие отключены в настройках браузера: события ждут на этой странице
+        </p>
+      ) : null}
+
       <p>
-        {unread > 0 ? (
-          <>
-            новых событий: {unread}{" "}
-            <button type="button" onClick={readAll}>
-              прочитать все
-            </button>
-          </>
-        ) : (
-          "новых событий нет"
-        )}
+        <button type="button" onClick={togglePopups}>
+          всплывающие: {popups ? "вкл" : "выкл"}
+        </button>{" "}
+        <button type="button" onClick={readAll} disabled={unread === 0}>
+          прочитать все
+        </button>{" "}
+        <button type="button" onClick={clearAll} disabled={!items?.length}>
+          очистить все
+        </button>
       </p>
+      <p>{unread > 0 ? `новых событий: ${unread}` : "новых событий нет"}</p>
 
       {notice ? <p role="status">{notice}</p> : null}
       {error ? <p>{error}</p> : null}

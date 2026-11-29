@@ -40,6 +40,39 @@ async def test_notifications_require_auth(api_client):
     assert resp.status_code == 401
     resp = await api_client.post("/api/v1/notifications/read-all")
     assert resp.status_code == 401
+    resp = await api_client.delete("/api/v1/notifications")
+    assert resp.status_code == 401
+
+
+async def test_clear_all_wipes_journal(api_client, db_session, fake_google):
+    from app.models.enums import UserRole
+    from tests.test_badges import _set_role
+
+    await _login(api_client, fake_google, "sub-ntf-6", "ntf6@example.com")
+    await _set_role(db_session, "sub-ntf-6", UserRole.MODERATOR)
+
+    # накапливаем пару событий
+    slug = await _submit_story(api_client)
+    story = (await db_session.execute(select(Story).where(Story.slug == slug))).scalar_one()
+    assert (await api_client.post(f"/api/v1/moderation/{story.id!s}/publish")).status_code == 204
+    slug2 = await _submit_story(api_client)
+    story2 = (await db_session.execute(select(Story).where(Story.slug == slug2))).scalar_one()
+    assert (await api_client.post(f"/api/v1/moderation/{story2.id!s}/reject")).status_code == 204
+
+    data = (await api_client.get("/api/v1/notifications")).json()
+    assert len(data["items"]) == 2
+
+    # очистка до нуля, счётчик тоже пуст
+    assert (await api_client.delete("/api/v1/notifications")).status_code == 204
+    data = (await api_client.get("/api/v1/notifications")).json()
+    assert data["items"] == []
+    assert data["unread"] == 0
+    me = (await api_client.get("/api/v1/auth/me")).json()
+    assert me["unread_count"] == 0
+
+    # уборка
+    await db_session.delete(story)
+    await db_session.commit()
 
 
 async def test_publish_and_reject_create_notifications(api_client, db_session, fake_google):

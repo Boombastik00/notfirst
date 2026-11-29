@@ -52,7 +52,7 @@ export default async function SiteHeader() {
               </li>
               <li>
                 <Link href="/notifications">
-                  уведомления{me.unread_count > 0 ? `: ${me.unread_count}` : ""}
+                  уведомления{me.unread_count > 0 ? `: ${me.unread_count}!` : ""}
                 </Link>
               </li>
               <li>

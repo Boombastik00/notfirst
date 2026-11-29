@@ -50,3 +50,16 @@ async def read_all(
     await notifications_service.mark_all_read(db, user.id)
     await db.commit()
     return Response(status_code=204)
+
+
+@router.delete("", status_code=204)
+@limiter.limit("10/minute")
+async def clear_all(
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    # журнал очищается целиком, новые события придут как обычно
+    await notifications_service.delete_all(db, user.id)
+    await db.commit()
+    return Response(status_code=204)

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Notification
@@ -72,5 +72,13 @@ async def mark_all_read(db: AsyncSession, user_id: UUID) -> int:
         update(Notification)
         .where(Notification.user_id == user_id, Notification.read_at.is_(None))
         .values(read_at=datetime.now(UTC))
+    )
+    return result.rowcount
+
+
+async def delete_all(db: AsyncSession, user_id: UUID) -> int:
+    # полная очистка журнала: новые события начнут копиться с нуля
+    result = await db.execute(
+        delete(Notification).where(Notification.user_id == user_id)
     )
     return result.rowcount
