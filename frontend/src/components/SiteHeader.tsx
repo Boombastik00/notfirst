@@ -10,8 +10,9 @@ const AUTHOR_ROLES = new Set(["admin", "editor"]);
 // ссылка на sqladmin видна всему стаффу, вход туда всё равно ограничен ролями
 const STAFF_ROLES = new Set(["admin", "editor", "moderator"]);
 
-// в dev админка живёт на порту api, в prod будет /admin/ за общей точкой входа
-const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:8000/admin/";
+// админка живёт за тем же доменом: /admin проксируется на api и в деве и в проду,
+// абсолютные адреса портов ломались на проде (localhost:8000 там не существует)
+const ADMIN_URL = "/admin/";
 
 async function fetchMe(): Promise<MeInfo | null> {
   const backend = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:8000";
