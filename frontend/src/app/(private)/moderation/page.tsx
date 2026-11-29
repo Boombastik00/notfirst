@@ -19,6 +19,8 @@ interface PendingStory {
   field_tag_id: number | null;
   profession_tag_id: number | null;
   obstacle_tag_id: number | null;
+  country_tag_id: number | null;
+  age_tag_id: number | null;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -34,12 +36,16 @@ export default function ModerationPage() {
   const [professions, setProfessions] = useState<TagInfo[]>([]);
   const [fields, setFields] = useState<TagInfo[]>([]);
   const [obstacles, setObstacles] = useState<TagInfo[]>([]);
+  const [countries, setCountries] = useState<TagInfo[]>([]);
+  const [ages, setAges] = useState<TagInfo[]>([]);
 
   // окошко публикации: проверка перед финальным шагом
   const [confirming, setConfirming] = useState<PendingStory | null>(null);
   const [pubProfession, setPubProfession] = useState<number | null>(null);
   const [pubField, setPubField] = useState<number | null>(null);
   const [pubObstacle, setPubObstacle] = useState<number | null>(null);
+  const [pubCountry, setPubCountry] = useState<number | null>(null);
+  const [pubAge, setPubAge] = useState<number | null>(null);
 
   // окошко отклонения: причина обязательна
   const [rejecting, setRejecting] = useState<PendingStory | null>(null);
@@ -76,6 +82,12 @@ export default function ModerationPage() {
         setObstacles(flat);
       })
       .catch(() => setObstacles([]));
+    apiFetch<TagInfo[]>("/api/v1/tags?group=countries")
+      .then(setCountries)
+      .catch(() => setCountries([]));
+    apiFetch<TagInfo[]>("/api/v1/tags?group=age_categories")
+      .then(setAges)
+      .catch(() => setAges([]));
   }, []);
 
   function openConfirm(s: PendingStory) {
@@ -83,6 +95,8 @@ export default function ModerationPage() {
     setPubProfession(s.profession_tag_id);
     setPubField(s.field_tag_id);
     setPubObstacle(s.obstacle_tag_id);
+    setPubCountry(s.country_tag_id);
+    setPubAge(s.age_tag_id);
     setConfirming(s);
   }
 
@@ -98,6 +112,8 @@ export default function ModerationPage() {
           field_tag_id: pubField,
           profession_tag_id: pubProfession,
           obstacle_tag_id: pubObstacle,
+          country_tag_id: pubCountry,
+          age_tag_id: pubAge,
         }),
       });
       setNotice("история опубликована");
@@ -218,6 +234,27 @@ export default function ModerationPage() {
             options={obstacles}
             placeholder="выбрать сомнение"
           />
+          <SearchSelect
+            label="страна"
+            value={pubCountry}
+            onChange={setPubCountry}
+            options={countries}
+            placeholder="выбрать страну"
+          />
+          <label style={{ display: "block" }}>
+            возрастная категория героини:{" "}
+            <select
+              value={pubAge ?? ""}
+              onChange={(e) => setPubAge(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">не указано</option>
+              {ages.map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  {tag.name_ru}
+                </option>
+              ))}
+            </select>
+          </label>
           <p>
             <button type="button" onClick={() => setConfirming(null)}>
               вернуться

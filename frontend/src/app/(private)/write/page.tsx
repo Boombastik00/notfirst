@@ -23,9 +23,13 @@ export default function WritePage() {
   const [professions, setProfessions] = useState<TagInfo[]>([]);
   const [fields, setFields] = useState<TagInfo[]>([]);
   const [obstacles, setObstacles] = useState<TagInfo[]>([]);
+  const [countries, setCountries] = useState<TagInfo[]>([]);
+  const [ages, setAges] = useState<TagInfo[]>([]);
   const [professionId, setProfessionId] = useState<number | null>(null);
   const [fieldId, setFieldId] = useState<number | null>(null);
   const [obstacleId, setObstacleId] = useState<number | null>(null);
+  const [countryId, setCountryId] = useState<number | null>(null);
+  const [ageId, setAgeId] = useState<number | null>(null);
 
   useEffect(() => {
     // словари тегов для необязательных полей истории
@@ -35,6 +39,12 @@ export default function WritePage() {
     apiFetch<TagInfo[]>("/api/v1/tags?group=fields")
       .then(setFields)
       .catch(() => setFields([]));
+    apiFetch<TagInfo[]>("/api/v1/tags?group=countries")
+      .then(setCountries)
+      .catch(() => setCountries([]));
+    apiFetch<TagInfo[]>("/api/v1/tags?group=age_categories")
+      .then(setAges)
+      .catch(() => setAges([]));
     apiFetch<TagInfo[]>("/api/v1/tags?group=obstacles")
       .then((all) => {
         // сомнения с подтегами: показываем листом как в каталоге
@@ -78,6 +88,8 @@ export default function WritePage() {
           field_tag_id: fieldId,
           profession_tag_id: professionId,
           obstacle_tag_id: obstacleId,
+          country_tag_id: countryId,
+          age_tag_id: ageId,
         }),
       });
       setNotice("история отправлена на модерацию");
@@ -87,6 +99,8 @@ export default function WritePage() {
       setProfessionId(null);
       setFieldId(null);
       setObstacleId(null);
+      setCountryId(null);
+      setAgeId(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -154,6 +168,27 @@ export default function WritePage() {
           options={obstacles}
           placeholder="выбрать сомнение"
         />
+        <SearchSelect
+          label="страна"
+          value={countryId}
+          onChange={setCountryId}
+          options={countries}
+          placeholder="выбрать страну"
+        />
+        <label style={{ display: "block" }}>
+          возрастная категория героини:{" "}
+          <select
+            value={ageId ?? ""}
+            onChange={(e) => setAgeId(e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">не указано</option>
+            {ages.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name_ru}
+              </option>
+            ))}
+          </select>
+        </label>
       </fieldset>
 
       <fieldset>

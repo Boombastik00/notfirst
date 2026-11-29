@@ -27,12 +27,44 @@ async def _submit_story(api_client):
         "/api/v1/stories/submit",
         json={
             "text": "я долго сомневалась стоит ли рассказывать но всё же решилась "
-            "потому что мне самой не хватало таких историй когда я начинала",
+            "потому что мне самой не хватало таких исторей когда я начинала",
             "consent_publication": True,
         },
     )
     assert resp.status_code == 202
     return resp.json()["slug"]
+
+
+async def test_community_story_inherits_profile_country_age(api_client, db_session, fake_google):
+    # страна и возрастная категория пользовательской истории приходят из профиля
+    from app.models import Tag, TagGroup
+
+    await _login(api_client, fake_google, "sub-ntf-7", "ntf7@example.com")
+
+    country_id = (
+        await db_session.execute(
+            select(Tag.id).join(TagGroup).where(TagGroup.code == "countries").limit(1)
+        )
+    ).scalar_one()
+    age_id = (
+        await db_session.execute(
+            select(Tag.id).join(TagGroup).where(TagGroup.code == "age_categories").limit(1)
+        )
+    ).scalar_one()
+    assert (
+        await api_client.patch(
+            "/api/v1/profile",
+            json={"country_tag_id": country_id, "age_tag_id": age_id},
+        )
+    ).status_code == 200
+
+    slug = await _submit_story(api_client)
+    story = (await db_session.execute(select(Story).where(Story.slug == slug))).scalar_one()
+    assert story.country_tag_id == country_id
+    assert story.age_tag_id == age_id
+
+    await db_session.delete(story)
+    await db_session.commit()
 
 
 async def test_notifications_require_auth(api_client):

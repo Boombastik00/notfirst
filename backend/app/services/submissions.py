@@ -55,6 +55,12 @@ async def submit_story(
     profession_tag_id = await _checked(db, profession_tag_id, "professions")
     obstacle_tag_id = await _checked(db, obstacle_tag_id, "obstacles")
 
+    # страну и возрастную категорию героини берём из профиля авторки:
+    # она сама рассказала о себе, подборка читательниц станет точнее
+    profile = await db.get(UserProfile, user.id)
+    country_tag_id = profile.country_tag_id if profile else None
+    age_tag_id = profile.age_tag_id if profile else None
+
     story = Story(
         slug=await _unique_slug(db),
         title=title.strip() if title and title.strip() else "история без названия",
@@ -65,6 +71,8 @@ async def submit_story(
         verification_status=SUBMIT_STATUS[0],
         publication_status=SUBMIT_STATUS[1],
         profession_tag_id=profession_tag_id,
+        country_tag_id=country_tag_id,
+        age_tag_id=age_tag_id,
         is_anonymous=False,
         created_by=user.id,
     )
@@ -147,6 +155,8 @@ async def pending_stories(db: AsyncSession) -> list[dict]:
             "field_tag_id": tags_by_story.get(s.id, {}).get("fields"),
             "profession_tag_id": s.profession_tag_id,
             "obstacle_tag_id": tags_by_story.get(s.id, {}).get("obstacles"),
+            "country_tag_id": s.country_tag_id,
+            "age_tag_id": s.age_tag_id,
         }
         for s in stories
     ]
@@ -183,14 +193,18 @@ async def moderate_story_tags(
     field_tag_id: int | None,
     profession_tag_id: int | None,
     obstacle_tag_id: int | None,
+    country_tag_id: int | None = None,
+    age_tag_id: int | None = None,
 ) -> bool:
-    # модераторша правит теги перед публикацией: профессия в колонке,
-    # сфера и сомнение в m2m, чужие темы не трогаем
+    # модераторша правит теги перед публикацией: профессия, страна и возраст
+    # в колонках, сфера и сомнение в m2m, чужие темы не трогаем
     story = await _get_submission(db, story_id)
     if story is None:
         return False
 
     story.profession_tag_id = profession_tag_id
+    story.country_tag_id = country_tag_id
+    story.age_tag_id = age_tag_id
     db.add(story)
 
     # прежние сфера и сомнение убираем, темы остаются как были

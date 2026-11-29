@@ -54,6 +54,8 @@ async def submit_official(
     field_tag_id: int | None = None,
     profession_tag_id: int | None = None,
     obstacle_tag_id: int | None = None,
+    country_tag_id: int | None = None,
+    age_tag_id: int | None = None,
 ) -> Story:
     title = title.strip()
     text = text.strip()
@@ -85,6 +87,8 @@ async def submit_official(
     field_tag_id = await _checked(db, field_tag_id, "fields")
     profession_tag_id = await _checked(db, profession_tag_id, "professions")
     obstacle_tag_id = await _checked(db, obstacle_tag_id, "obstacles")
+    country_tag_id = await _checked(db, country_tag_id, "countries")
+    age_tag_id = await _checked(db, age_tag_id, "age_categories")
 
     story = Story(
         slug=await _unique_slug(db, _slugify(title)),
@@ -97,6 +101,8 @@ async def submit_official(
         publication_status=PublicationStatus.DRAFT,
         is_anonymous=False,
         profession_tag_id=profession_tag_id,
+        country_tag_id=country_tag_id,
+        age_tag_id=age_tag_id,
         created_by=user.id,
     )
     db.add(story)

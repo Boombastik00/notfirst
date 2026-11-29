@@ -61,6 +61,9 @@ class SubmitOfficialIn(BaseModel):
     field_tag_id: int | None = None
     profession_tag_id: int | None = None
     obstacle_tag_id: int | None = None
+    # страна и возрастная категория героини — участвуют в подборе
+    country_tag_id: int | None = None
+    age_tag_id: int | None = None
 
 
 class ModerationUpdateIn(BaseModel):
@@ -68,6 +71,8 @@ class ModerationUpdateIn(BaseModel):
     field_tag_id: int | None = None
     profession_tag_id: int | None = None
     obstacle_tag_id: int | None = None
+    country_tag_id: int | None = None
+    age_tag_id: int | None = None
 
 
 class ModerationRejectIn(BaseModel):
@@ -88,3 +93,5 @@ class PendingStoryOut(BaseModel):
     field_tag_id: int | None = None
     profession_tag_id: int | None = None
     obstacle_tag_id: int | None = None
+    country_tag_id: int | None = None
+    age_tag_id: int | None = None

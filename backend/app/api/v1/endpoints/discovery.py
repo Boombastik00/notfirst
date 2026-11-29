@@ -146,6 +146,8 @@ async def submit_official(
         field_tag_id=payload.field_tag_id,
         profession_tag_id=payload.profession_tag_id,
         obstacle_tag_id=payload.obstacle_tag_id,
+        country_tag_id=payload.country_tag_id,
+        age_tag_id=payload.age_tag_id,
     )
     await db.commit()
     return {"detail": "спасибо, официальная история отправлена на модерацию", "slug": story.slug}
@@ -178,6 +180,8 @@ async def publish(
             field_tag_id=payload.field_tag_id,
             profession_tag_id=payload.profession_tag_id,
             obstacle_tag_id=payload.obstacle_tag_id,
+            country_tag_id=payload.country_tag_id,
+            age_tag_id=payload.age_tag_id,
         )
     if not await submissions_service.publish_story(db, story_id):
         from fastapi import HTTPException
