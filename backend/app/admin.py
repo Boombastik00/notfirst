@@ -126,6 +126,15 @@ class AuthIdentityAdmin(ModelView, model=AuthIdentity):
         "email": "email",
     }
 
+    @staticmethod
+    def _profile_link(obj, prop):
+        # прямая ссылка на публичный профиль участницы на платформе
+        from markupsafe import Markup
+
+        return Markup(f'<a href="/u/{obj.user_id}" target="_blank" rel="noopener noreferrer">профиль</a>')
+
+    column_formatters: ClassVar = {"user_id": _profile_link}
+
 
 _admin_setup_done = False
 
