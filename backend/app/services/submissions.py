@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Story, StoryTag, Tag, TagGroup, User, UserProfile
@@ -11,6 +11,22 @@ from app.models.enums import (
 
 # пользовательская история: пока это черновик на модерации
 SUBMIT_STATUS = (VerificationStatus.PENDING, PublicationStatus.DRAFT)
+
+
+# тег должен принадлежать своей группе, иначе сабмит не принимает
+async def _checked(db: AsyncSession, tag_id: int | None, group: str) -> int | None:
+    if tag_id is None:
+        return None
+    row = (
+        await db.execute(
+            select(Tag.id)
+            .join(TagGroup, TagGroup.id == Tag.group_id)
+            .where(Tag.id == tag_id, TagGroup.code == group)
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=400, detail=f"тег не из группы {group}")
+    return row
 
 
 async def submit_story(
@@ -35,23 +51,9 @@ async def submit_story(
     if len(text) > 15000:
         raise HTTPException(status_code=400, detail="история получилась слишком длинной")
 
-    async def _checked(tag_id: int | None, group: str) -> int | None:
-        if tag_id is None:
-            return None
-        row = (
-            await db.execute(
-                select(Tag.id)
-                .join(TagGroup, TagGroup.id == Tag.group_id)
-                .where(Tag.id == tag_id, TagGroup.code == group)
-            )
-        ).scalar_one_or_none()
-        if row is None:
-            raise HTTPException(status_code=400, detail=f"тег не из группы {group}")
-        return row
-
-    field_tag_id = await _checked(field_tag_id, "fields")
-    profession_tag_id = await _checked(profession_tag_id, "professions")
-    obstacle_tag_id = await _checked(obstacle_tag_id, "obstacles")
+    field_tag_id = await _checked(db, field_tag_id, "fields")
+    profession_tag_id = await _checked(db, profession_tag_id, "professions")
+    obstacle_tag_id = await _checked(db, obstacle_tag_id, "obstacles")
 
     story = Story(
         slug=await _unique_slug(db),
@@ -118,6 +120,20 @@ async def pending_stories(db: AsyncSession) -> list[dict]:
     for story_id, title, url in source_rows:
         sources_by_story.setdefault(story_id, []).append({"title": title, "url": url})
 
+    # m2m-теги исторей: разложить по группам чтобы модераторша видела выбор авторки
+    tag_rows = (
+        await db.execute(
+            select(StoryTag.story_id, StoryTag.tag_id, TagGroup.code)
+            .join(Tag, Tag.id == StoryTag.tag_id)
+            .join(TagGroup, TagGroup.id == Tag.group_id)
+            .where(StoryTag.story_id.in_([s.id for s in stories]))
+        )
+    ).all()
+    tags_by_story: dict = {}
+    for story_id, tag_id, group in tag_rows:
+        if group in ("fields", "obstacles"):
+            tags_by_story.setdefault(story_id, {})[group] = tag_id
+
     return [
         {
             "id": str(s.id),
@@ -128,6 +144,9 @@ async def pending_stories(db: AsyncSession) -> list[dict]:
             "created_at": s.created_at,
             "story_type": s.story_type.value,
             "sources": sources_by_story.get(s.id, []),
+            "field_tag_id": tags_by_story.get(s.id, {}).get("fields"),
+            "profession_tag_id": s.profession_tag_id,
+            "obstacle_tag_id": tags_by_story.get(s.id, {}).get("obstacles"),
         }
         for s in stories
     ]
@@ -157,7 +176,45 @@ async def publish_story(db: AsyncSession, story_id: str) -> bool:
     return True
 
 
-async def reject_story(db: AsyncSession, story_id: str) -> bool:
+async def moderate_story_tags(
+    db: AsyncSession,
+    story_id: str,
+    *,
+    field_tag_id: int | None,
+    profession_tag_id: int | None,
+    obstacle_tag_id: int | None,
+) -> bool:
+    # модераторша правит теги перед публикацией: профессия в колонке,
+    # сфера и сомнение в m2m, чужие темы не трогаем
+    story = await _get_submission(db, story_id)
+    if story is None:
+        return False
+
+    story.profession_tag_id = profession_tag_id
+    db.add(story)
+
+    # прежние сфера и сомнение убираем, темы остаются как были
+    await db.execute(
+        delete(StoryTag).where(
+            StoryTag.story_id == story.id,
+            StoryTag.tag_id.in_(
+                select(Tag.id).where(
+                    Tag.group_id.in_(
+                        select(TagGroup.id).where(
+                            TagGroup.code.in_(["fields", "obstacles"])
+                        )
+                    )
+                )
+            ),
+        )
+    )
+    for tag_id in {t for t in (field_tag_id, obstacle_tag_id) if t}:
+        db.add(StoryTag(story_id=story.id, tag_id=tag_id))
+    await db.flush()
+    return True
+
+
+async def reject_story(db: AsyncSession, story_id: str, reason: str = "") -> bool:
     from app.services import notifications as notifications_service
 
     story = await _get_submission(db, story_id)
@@ -168,12 +225,12 @@ async def reject_story(db: AsyncSession, story_id: str) -> bool:
     await db.delete(story)
     await db.flush()
     if author_id:
-        # уведомление хранит название: сама история удаляется
+        # причина отказа объясняет писательнице что не так
         await notifications_service.create(
             db,
             author_id,
             notifications_service.KIND_STORY_REJECTED,
-            {"title": title},
+            {"title": title, "reason": reason.strip() or "не прошла модерацию"},
         )
         author = await db.get(User, author_id)
         if author is not None:

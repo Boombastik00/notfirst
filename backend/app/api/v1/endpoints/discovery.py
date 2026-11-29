@@ -9,6 +9,8 @@ from app.models import User
 from app.rate_limit import limiter
 from app.schemas.discovery import (
     DailyOut,
+    ModerationRejectIn,
+    ModerationUpdateIn,
     PendingStoryOut,
     RecommendationOut,
     StoryCardFull,
@@ -141,6 +143,9 @@ async def submit_official(
         title=payload.title,
         text=payload.text,
         sources=[s.model_dump() for s in payload.sources],
+        field_tag_id=payload.field_tag_id,
+        profession_tag_id=payload.profession_tag_id,
+        obstacle_tag_id=payload.obstacle_tag_id,
     )
     await db.commit()
     return {"detail": "спасибо, официальная история отправлена на модерацию", "slug": story.slug}
@@ -161,9 +166,19 @@ async def publish(
     story_id: str,
     user: Annotated[User, Depends(_staff_dep())],
     db: Annotated[AsyncSession, Depends(get_db)],
+    payload: ModerationUpdateIn | None = None,
 ):
     from app.services import submissions as submissions_service
 
+    # если модераторша принесла поправки тегов — применяем до публикации
+    if payload is not None:
+        await submissions_service.moderate_story_tags(
+            db,
+            story_id,
+            field_tag_id=payload.field_tag_id,
+            profession_tag_id=payload.profession_tag_id,
+            obstacle_tag_id=payload.obstacle_tag_id,
+        )
     if not await submissions_service.publish_story(db, story_id):
         from fastapi import HTTPException
 
@@ -177,10 +192,12 @@ async def reject(
     story_id: str,
     user: Annotated[User, Depends(_staff_dep())],
     db: Annotated[AsyncSession, Depends(get_db)],
+    payload: ModerationRejectIn,
 ):
     from app.services import submissions as submissions_service
 
-    if not await submissions_service.reject_story(db, story_id):
+    # причина отказа обязательна: она уйдёт писательнице в уведомлении
+    if not await submissions_service.reject_story(db, story_id, reason=payload.reason):
         from fastapi import HTTPException
 
         raise HTTPException(status_code=404, detail="история не найдена или уже обработана")

@@ -203,7 +203,12 @@ async def test_submit_rejection_sets_notice(api_client, db_session, fake_google)
     pending = (await api_client.get("/api/v1/moderation/pending")).json()
     story_id = next(p for p in pending if p["slug"] == slug)["id"]
 
-    assert (await api_client.post(f"/api/v1/moderation/{story_id}/reject")).status_code == 204
+    assert (
+        await api_client.post(
+            f"/api/v1/moderation/{story_id}/reject",
+            json={"reason": "история не подходит для каталога"},
+        )
+    ).status_code == 204
 
     # история исчезла
     assert (await api_client.get(f"/api/v1/stories/{slug}")).status_code == 404

@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { apiFetch } from "@/lib/api";
+import SearchSelect from "@/components/SearchSelect";
+import { apiFetch, type TagInfo } from "@/lib/api";
 
 interface SourceRow {
   title: string;
   url: string;
 }
 
-// окно «истории»: написание официальных историй с обязательными источниками
+// окно «истории»: написание официальных исторей с обязательными источниками
 export default function WritePage() {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -18,6 +19,36 @@ export default function WritePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // теги истории: словари и выбранные значения
+  const [professions, setProfessions] = useState<TagInfo[]>([]);
+  const [fields, setFields] = useState<TagInfo[]>([]);
+  const [obstacles, setObstacles] = useState<TagInfo[]>([]);
+  const [professionId, setProfessionId] = useState<number | null>(null);
+  const [fieldId, setFieldId] = useState<number | null>(null);
+  const [obstacleId, setObstacleId] = useState<number | null>(null);
+
+  useEffect(() => {
+    // словари тегов для необязательных полей истории
+    apiFetch<TagInfo[]>("/api/v1/tags?group=professions")
+      .then(setProfessions)
+      .catch(() => setProfessions([]));
+    apiFetch<TagInfo[]>("/api/v1/tags?group=fields")
+      .then(setFields)
+      .catch(() => setFields([]));
+    apiFetch<TagInfo[]>("/api/v1/tags?group=obstacles")
+      .then((all) => {
+        // сомнения с подтегами: показываем листом как в каталоге
+        const byId = new Map(all.map((t) => [t.id, t]));
+        const flat = all
+          .filter((t) => t.parent_id !== null)
+          .map((t) => ({
+            ...t,
+            name_ru: `${t.name_ru} — ${byId.get(t.parent_id!)?.name_ru ?? ""}`,
+          }));
+        setObstacles(flat);
+      })
+      .catch(() => setObstacles([]));
+  }, []);
 
   function setSource(i: number, patch: Partial<SourceRow>) {
     setSources((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
@@ -44,12 +75,18 @@ export default function WritePage() {
           sources: sources
             .filter((s) => s.title.trim() || s.url.trim())
             .map((s) => ({ title: s.title.trim(), url: s.url.trim() || null })),
+          field_tag_id: fieldId,
+          profession_tag_id: professionId,
+          obstacle_tag_id: obstacleId,
         }),
       });
       setNotice("история отправлена на модерацию");
       setTitle("");
       setText("");
       setSources([{ title: "", url: "" }]);
+      setProfessionId(null);
+      setFieldId(null);
+      setObstacleId(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -93,6 +130,31 @@ export default function WritePage() {
       {text.trim().length > 0 && text.trim().length < 200 ? (
         <p>нужно ещё хотя бы {200 - text.trim().length} символов</p>
       ) : null}
+
+      <fieldset>
+        <legend>о ком эта история (необязательно)</legend>
+        <SearchSelect
+          label="профессия"
+          value={professionId}
+          onChange={setProfessionId}
+          options={professions}
+          placeholder="выбрать профессию"
+        />
+        <SearchSelect
+          label="сфера деятельности"
+          value={fieldId}
+          onChange={setFieldId}
+          options={fields}
+          placeholder="выбрать сферу"
+        />
+        <SearchSelect
+          label="сомнение, которое преодолела героиня"
+          value={obstacleId}
+          onChange={setObstacleId}
+          options={obstacles}
+          placeholder="выбрать сомнение"
+        />
+      </fieldset>
 
       <fieldset>
         <legend>источники (обязательно)</legend>

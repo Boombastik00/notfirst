@@ -57,7 +57,12 @@ async def test_clear_all_wipes_journal(api_client, db_session, fake_google):
     assert (await api_client.post(f"/api/v1/moderation/{story.id!s}/publish")).status_code == 204
     slug2 = await _submit_story(api_client)
     story2 = (await db_session.execute(select(Story).where(Story.slug == slug2))).scalar_one()
-    assert (await api_client.post(f"/api/v1/moderation/{story2.id!s}/reject")).status_code == 204
+    assert (
+        await api_client.post(
+            f"/api/v1/moderation/{story2.id!s}/reject",
+            json={"reason": "не хватает подробностей"},
+        )
+    ).status_code == 204
 
     data = (await api_client.get("/api/v1/notifications")).json()
     assert len(data["items"]) == 2
@@ -107,15 +112,24 @@ async def test_publish_and_reject_create_notifications(api_client, db_session, f
     assert data["unread"] == 0
     assert data["items"][-1]["read_at"] is not None
 
-    # отклонение создаёт второе событие с названием истории
+    # отклонение создаёт второе событие с причиной для писательницы
     slug2 = await _submit_story(api_client)
     story2 = (await db_session.execute(select(Story).where(Story.slug == slug2))).scalar_one()
-    resp = await api_client.post(f"/api/v1/moderation/{story2.id!s}/reject")
+    resp = await api_client.post(
+        f"/api/v1/moderation/{story2.id!s}/reject",
+        json={"reason": "история слишком короткая"},
+    )
     assert resp.status_code == 204
     data = (await api_client.get("/api/v1/notifications")).json()
     assert data["unread"] == 1
     assert data["items"][-1]["kind"] == "story_rejected"
-    assert data["items"][-1]["payload"]["title"] == "история без названия"
+    assert data["items"][-1]["payload"]["reason"] == "история слишком короткая"
+
+    # причина обязательна: пустое тело даёт 422
+    slug3 = await _submit_story(api_client)
+    story3 = (await db_session.execute(select(Story).where(Story.slug == slug3))).scalar_one()
+    resp = await api_client.post(f"/api/v1/moderation/{story3.id!s}/reject")
+    assert resp.status_code == 422
 
     # прочитать все разом
     resp = await api_client.post("/api/v1/notifications/read-all")

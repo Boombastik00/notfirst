@@ -4,12 +4,13 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Story, StorySource, User, UserProfile
+from app.models import Story, StorySource, StoryTag, User, UserProfile
 from app.models.enums import (
     PublicationStatus,
     StoryType,
     VerificationStatus,
 )
+from app.services.submissions import _checked
 
 # официальная история авторки: после модерации становится проверенной биографией
 # с подписью «авторка истории» и списком источников
@@ -50,6 +51,9 @@ async def submit_official(
     title: str,
     text: str,
     sources: list[dict],
+    field_tag_id: int | None = None,
+    profession_tag_id: int | None = None,
+    obstacle_tag_id: int | None = None,
 ) -> Story:
     title = title.strip()
     text = text.strip()
@@ -77,6 +81,11 @@ async def submit_official(
     profile = await db.get(UserProfile, user.id)
     display_name = (profile.display_name if profile else None) or "авторка"
 
+    # теги проверяем по тем же правилам что и пользовательские истории
+    field_tag_id = await _checked(db, field_tag_id, "fields")
+    profession_tag_id = await _checked(db, profession_tag_id, "professions")
+    obstacle_tag_id = await _checked(db, obstacle_tag_id, "obstacles")
+
     story = Story(
         slug=await _unique_slug(db, _slugify(title)),
         title=title,
@@ -87,10 +96,15 @@ async def submit_official(
         verification_status=VerificationStatus.PENDING,
         publication_status=PublicationStatus.DRAFT,
         is_anonymous=False,
+        profession_tag_id=profession_tag_id,
         created_by=user.id,
     )
     db.add(story)
     await db.flush()
+
+    # сфера и сомнение живут в m2m-тегах истории вместе с темами
+    for tag_id in {t for t in (field_tag_id, obstacle_tag_id) if t}:
+        db.add(StoryTag(story_id=story.id, tag_id=tag_id))
 
     for source in clean_sources:
         db.add(StorySource(story_id=story.id, **source))
