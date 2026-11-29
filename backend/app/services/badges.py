@@ -69,6 +69,16 @@ async def grant(
         target.role = required_role
         db.add(target)
 
+    # известие о новом префиксе приходит самой владелице
+    from app.services import notifications as notifications_service
+
+    await notifications_service.create(
+        db,
+        target_id,
+        notifications_service.KIND_BADGE_GRANTED,
+        {"badge": badge, "label": BADGES[badge]["label"]},
+    )
+
 
 async def revoke(db: AsyncSession, actor: User, target_id: UUID, badge: str) -> None:
     if badge not in BADGES:

@@ -109,6 +109,11 @@ async def me(
     ).scalar_one_or_none()
     profile = await db.get(UserProfile, user.id)
 
+    # свежие события для колокольчика в шапке
+    from app.services import notifications as notifications_service
+
+    unread = await notifications_service.unread_count(db, user.id)
+
     return UserOut(
         id=user.id,
         email=identity.email if identity else "",
@@ -118,4 +123,5 @@ async def me(
         onboarding_completed=user.onboarding_completed,
         has_rejection_notice=user.has_rejection_notice,
         created_at=user.created_at,
+        unread_count=unread,
     )

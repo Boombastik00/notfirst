@@ -32,6 +32,22 @@ async def add_favorite(db: AsyncSession, user_id, slug: str) -> None:
     # повторное сохранение спокойно идемпотентно
     if existing is None:
         db.add(Favorite(user_id=user_id, story_id=story.id))
+        # авторке приятно знать что её историю сохранили, но только один раз
+        if story.created_by is not None and story.created_by != user_id:
+            from app.models import UserProfile
+            from app.services import notifications as notifications_service
+
+            profile = await db.get(UserProfile, user_id)
+            await notifications_service.create(
+                db,
+                story.created_by,
+                notifications_service.KIND_STORY_FAVORITED,
+                {
+                    "slug": story.slug,
+                    "title": story.title,
+                    "actor_name": (profile.display_name if profile else None) or "пользовательница",
+                },
+            )
 
 
 async def remove_favorite(db: AsyncSession, user_id, slug: str) -> None:

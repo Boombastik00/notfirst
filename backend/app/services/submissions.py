@@ -143,17 +143,38 @@ async def publish_story(db: AsyncSession, story_id: str) -> bool:
     story.publication_status = PublicationStatus.PUBLISHED
     story.published_at = datetime.now(UTC)
     db.add(story)
+
+    # радостная новость авторке
+    if story.created_by is not None:
+        from app.services import notifications as notifications_service
+
+        await notifications_service.create(
+            db,
+            story.created_by,
+            notifications_service.KIND_STORY_PUBLISHED,
+            {"slug": story.slug, "title": story.title},
+        )
     return True
 
 
 async def reject_story(db: AsyncSession, story_id: str) -> bool:
+    from app.services import notifications as notifications_service
+
     story = await _get_submission(db, story_id)
     if story is None:
         return False
     author_id = story.created_by
+    title = story.title
     await db.delete(story)
     await db.flush()
     if author_id:
+        # уведомление хранит название: сама история удаляется
+        await notifications_service.create(
+            db,
+            author_id,
+            notifications_service.KIND_STORY_REJECTED,
+            {"title": title},
+        )
         author = await db.get(User, author_id)
         if author is not None:
             author.has_rejection_notice = True

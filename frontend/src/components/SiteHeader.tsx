@@ -51,6 +51,11 @@ export default async function SiteHeader() {
                 </Link>
               </li>
               <li>
+                <Link href="/notifications">
+                  уведомления{me.unread_count > 0 ? `: ${me.unread_count}` : ""}
+                </Link>
+              </li>
+              <li>
                 <Link href="/favorites">сохранённое</Link>
               </li>
               {MODERATION_ROLES.has(me.role) ? (

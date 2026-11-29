@@ -26,6 +26,8 @@ export interface MeInfo {
   role: string;
   onboarding_completed: boolean;
   has_rejection_notice: boolean;
+  // новые события в центре уведомлений
+  unread_count: number;
 }
 
 export interface TagInfo {

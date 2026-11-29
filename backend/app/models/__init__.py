@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.favorite import Favorite
+from app.models.notification import Notification
 from app.models.story import Story, StorySource, StoryTag
 from app.models.tag import Tag, TagGroup
 from app.models.user import (
@@ -16,6 +17,7 @@ __all__ = [
     "AuthIdentity",
     "Base",
     "Favorite",
+    "Notification",
     "Story",
     "StorySource",
     "StoryTag",
