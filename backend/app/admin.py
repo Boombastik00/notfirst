@@ -14,6 +14,23 @@ from app.models import AuthIdentity, Story, StorySource, Tag, TagGroup
 from app.services import auth as auth_service
 
 
+class SchemeHTTPSFixMiddleware:
+    # sqladmin строит абсолютные ссылки из scheme запроса и за прокси видит http:
+    # подменяем scheme на https до приложения чтобы редиректы не гоняли браузер
+    # по незащищённому прыжку который к тому же не всех переживает
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope.get("scheme") in ("http", None):
+            headers = dict(scope.get("headers") or [])
+            if headers.get(b"x-forwarded-proto") == b"https":
+                scope = dict(scope)
+                scope["scheme"] = "https"
+        await self.app(scope, receive, send)
+
+
 class AdminGateMiddleware(BaseHTTPMiddleware):
     # пропускает в /admin только вошедших с ролью персонала
     # проверка на бэкенде независимо от того что рисует интерфейс

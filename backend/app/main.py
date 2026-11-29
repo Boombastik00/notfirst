@@ -4,7 +4,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.admin import AdminGateMiddleware, setup_admin
+from app.admin import AdminGateMiddleware, SchemeHTTPSFixMiddleware, setup_admin
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.middlewares import (
@@ -43,7 +43,9 @@ def create_app() -> FastAPI:
     app.add_middleware(SlowAPIMiddleware)
     app.add_middleware(SessionMiddleware, secret_key=settings.session_cookie_secret)
     app.add_middleware(OriginCheckMiddleware)
+    # схема https для sqladmin-редиректов за прокси: кладём ниже всех чтобы видеть scope до uvicorn-обёрток
     app.add_middleware(AdminGateMiddleware)
+    app.add_middleware(SchemeHTTPSFixMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     # медовуха поверх всего: перехватывает проны сканеров раньше прочих проверок
     app.add_middleware(HoneypotMiddleware)
