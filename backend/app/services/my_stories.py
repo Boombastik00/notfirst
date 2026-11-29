@@ -30,12 +30,15 @@ async def list_my_stories(db: AsyncSession, user_id) -> list[dict]:
         .all()
     )
 
-    tag_ids = {s.country_tag_id for s in stories} | {s.profession_tag_id for s in stories}
+    tag_ids = {s.country_tag_id for s in stories}
     tag_ids.discard(None)
     names = {}
     if tag_ids:
         rows = (await db.execute(select(Tag.id, Tag.name_ru).where(Tag.id.in_(tag_ids)))).all()
         names = dict(rows)
+    from app.services.stories import _join_names, professions_by_story
+
+    professions = await professions_by_story(db, [s.id for s in stories])
 
     return [
         {
@@ -47,7 +50,7 @@ async def list_my_stories(db: AsyncSession, user_id) -> list[dict]:
             "publication_status": s.publication_status.value,
             "created_at": s.created_at,
             "country": names.get(s.country_tag_id),
-            "profession": names.get(s.profession_tag_id),
+            "profession": _join_names(professions.get(s.id)),
         }
         for s in stories
     ]

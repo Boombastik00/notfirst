@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import SearchSelect from "@/components/SearchSelect";
+import TagMultiSelect from "@/components/TagMultiSelect";
 import { apiFetch, type TagInfo } from "@/lib/api";
 
 interface SourceRow {
@@ -25,9 +26,9 @@ export default function WritePage() {
   const [obstacles, setObstacles] = useState<TagInfo[]>([]);
   const [countries, setCountries] = useState<TagInfo[]>([]);
   const [ages, setAges] = useState<TagInfo[]>([]);
-  const [professionId, setProfessionId] = useState<number | null>(null);
-  const [fieldId, setFieldId] = useState<number | null>(null);
-  const [obstacleId, setObstacleId] = useState<number | null>(null);
+  const [professionIds, setProfessionIds] = useState<number[]>([]);
+  const [fieldIds, setFieldIds] = useState<number[]>([]);
+  const [obstacleIds, setObstacleIds] = useState<number[]>([]);
   const [countryId, setCountryId] = useState<number | null>(null);
   const [ageId, setAgeId] = useState<number | null>(null);
 
@@ -85,9 +86,9 @@ export default function WritePage() {
           sources: sources
             .filter((s) => s.title.trim() || s.url.trim())
             .map((s) => ({ title: s.title.trim(), url: s.url.trim() || null })),
-          field_tag_id: fieldId,
-          profession_tag_id: professionId,
-          obstacle_tag_id: obstacleId,
+          field_tag_ids: fieldIds,
+          profession_tag_ids: professionIds,
+          obstacle_tag_ids: obstacleIds,
           country_tag_id: countryId,
           age_tag_id: ageId,
         }),
@@ -96,9 +97,9 @@ export default function WritePage() {
       setTitle("");
       setText("");
       setSources([{ title: "", url: "" }]);
-      setProfessionId(null);
-      setFieldId(null);
-      setObstacleId(null);
+      setProfessionIds([]);
+      setFieldIds([]);
+      setObstacleIds([]);
       setCountryId(null);
       setAgeId(null);
     } catch (e) {
@@ -146,27 +147,27 @@ export default function WritePage() {
       ) : null}
 
       <fieldset>
-        <legend>о ком эта история (необязательно)</legend>
-        <SearchSelect
-          label="профессия"
-          value={professionId}
-          onChange={setProfessionId}
+        <legend>о ком эта история (необязательно, можно несколько)</legend>
+        <TagMultiSelect
+          label="профессии"
           options={professions}
-          placeholder="выбрать профессию"
+          selected={professionIds}
+          onChange={setProfessionIds}
+          placeholder="искать профессии"
         />
-        <SearchSelect
-          label="сфера деятельности"
-          value={fieldId}
-          onChange={setFieldId}
+        <TagMultiSelect
+          label="сферы деятельности"
           options={fields}
-          placeholder="выбрать сферу"
+          selected={fieldIds}
+          onChange={setFieldIds}
+          placeholder="искать сферы"
         />
-        <SearchSelect
-          label="сомнение, которое преодолела героиня"
-          value={obstacleId}
-          onChange={setObstacleId}
+        <TagMultiSelect
+          label="сомнения, которые преодолела героиня"
           options={obstacles}
-          placeholder="выбрать сомнение"
+          selected={obstacleIds}
+          onChange={setObstacleIds}
+          placeholder="искать сомнения"
         />
         <SearchSelect
           label="страна"

@@ -110,9 +110,9 @@ async def submit_story(
         user,
         text=payload.text,
         title=payload.title,
-        field_tag_id=payload.field_tag_id,
-        profession_tag_id=payload.profession_tag_id,
-        obstacle_tag_id=payload.obstacle_tag_id,
+        field_tag_ids=payload.field_tag_ids,
+        profession_tag_ids=payload.profession_tag_ids,
+        obstacle_tag_ids=payload.obstacle_tag_ids,
         consent_publication=payload.consent_publication,
     )
     await db.commit()
@@ -143,9 +143,9 @@ async def submit_official(
         title=payload.title,
         text=payload.text,
         sources=[s.model_dump() for s in payload.sources],
-        field_tag_id=payload.field_tag_id,
-        profession_tag_id=payload.profession_tag_id,
-        obstacle_tag_id=payload.obstacle_tag_id,
+        field_tag_ids=payload.field_tag_ids,
+        profession_tag_ids=payload.profession_tag_ids,
+        obstacle_tag_ids=payload.obstacle_tag_ids,
         country_tag_id=payload.country_tag_id,
         age_tag_id=payload.age_tag_id,
     )
@@ -177,9 +177,9 @@ async def publish(
         await submissions_service.moderate_story_tags(
             db,
             story_id,
-            field_tag_id=payload.field_tag_id,
-            profession_tag_id=payload.profession_tag_id,
-            obstacle_tag_id=payload.obstacle_tag_id,
+            field_tag_ids=payload.field_tag_ids,
+            profession_tag_ids=payload.profession_tag_ids,
+            obstacle_tag_ids=payload.obstacle_tag_ids,
             country_tag_id=payload.country_tag_id,
             age_tag_id=payload.age_tag_id,
         )

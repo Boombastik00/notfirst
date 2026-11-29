@@ -29,15 +29,32 @@ async def _checked(db: AsyncSession, tag_id: int | None, group: str) -> int | No
     return row
 
 
+async def _checked_list(db: AsyncSession, ids: list[int] | None, group: str) -> list[int]:
+    # каждый тег из списка должен принадлежать своей группе
+    if not ids:
+        return []
+    unique = list(dict.fromkeys(ids))
+    rows = (
+        await db.execute(
+            select(Tag.id)
+            .join(TagGroup, TagGroup.id == Tag.group_id)
+            .where(Tag.id.in_(unique), TagGroup.code == group)
+        )
+    ).scalars().all()
+    if len(rows) != len(unique):
+        raise HTTPException(status_code=400, detail=f"один из тегов не из группы {group}")
+    return unique
+
+
 async def submit_story(
     db: AsyncSession,
     user: User,
     *,
     text: str,
     title: str | None = None,
-    field_tag_id: int | None = None,
-    profession_tag_id: int | None = None,
-    obstacle_tag_id: int | None = None,
+    field_tag_ids: list[int] | None = None,
+    profession_tag_ids: list[int] | None = None,
+    obstacle_tag_ids: list[int] | None = None,
     consent_publication: bool = False,
 ) -> Story:
     text = text.strip()
@@ -51,9 +68,9 @@ async def submit_story(
     if len(text) > 15000:
         raise HTTPException(status_code=400, detail="история получилась слишком длинной")
 
-    field_tag_id = await _checked(db, field_tag_id, "fields")
-    profession_tag_id = await _checked(db, profession_tag_id, "professions")
-    obstacle_tag_id = await _checked(db, obstacle_tag_id, "obstacles")
+    field_tag_ids = await _checked_list(db, field_tag_ids, "fields")
+    profession_tag_ids = await _checked_list(db, profession_tag_ids, "professions")
+    obstacle_tag_ids = await _checked_list(db, obstacle_tag_ids, "obstacles")
 
     # страну и возрастную категорию героини берём из профиля авторки:
     # она сама рассказала о себе, подборка читательниц станет точнее
@@ -70,7 +87,6 @@ async def submit_story(
         story_type=StoryType.COMMUNITY_STORY,
         verification_status=SUBMIT_STATUS[0],
         publication_status=SUBMIT_STATUS[1],
-        profession_tag_id=profession_tag_id,
         country_tag_id=country_tag_id,
         age_tag_id=age_tag_id,
         is_anonymous=False,
@@ -79,7 +95,8 @@ async def submit_story(
     db.add(story)
     await db.flush()
 
-    for tag_id in {t for t in (field_tag_id, obstacle_tag_id) if t}:
+    # сферы, профессии и сомнения — обычные m2m-теги, можно несколько
+    for tag_id in [*field_tag_ids, *profession_tag_ids, *obstacle_tag_ids]:
         db.add(StoryTag(story_id=story.id, tag_id=tag_id))
 
     from app.services import consents as consents_service
@@ -134,13 +151,17 @@ async def pending_stories(db: AsyncSession) -> list[dict]:
             select(StoryTag.story_id, StoryTag.tag_id, TagGroup.code)
             .join(Tag, Tag.id == StoryTag.tag_id)
             .join(TagGroup, TagGroup.id == Tag.group_id)
-            .where(StoryTag.story_id.in_([s.id for s in stories]))
+            .where(
+                StoryTag.story_id.in_([s.id for s in stories]),
+                TagGroup.code.in_(["fields", "obstacles", "professions"]),
+            )
         )
     ).all()
     tags_by_story: dict = {}
     for story_id, tag_id, group in tag_rows:
-        if group in ("fields", "obstacles"):
-            tags_by_story.setdefault(story_id, {})[group] = tag_id
+        tags_by_story.setdefault(story_id, {"fields": [], "obstacles": [], "professions": []})[
+            group
+        ].append(tag_id)
 
     return [
         {
@@ -152,9 +173,9 @@ async def pending_stories(db: AsyncSession) -> list[dict]:
             "created_at": s.created_at,
             "story_type": s.story_type.value,
             "sources": sources_by_story.get(s.id, []),
-            "field_tag_id": tags_by_story.get(s.id, {}).get("fields"),
-            "profession_tag_id": s.profession_tag_id,
-            "obstacle_tag_id": tags_by_story.get(s.id, {}).get("obstacles"),
+            "field_tag_ids": tags_by_story.get(s.id, {}).get("fields", []),
+            "profession_tag_ids": tags_by_story.get(s.id, {}).get("professions", []),
+            "obstacle_tag_ids": tags_by_story.get(s.id, {}).get("obstacles", []),
             "country_tag_id": s.country_tag_id,
             "age_tag_id": s.age_tag_id,
         }
@@ -190,24 +211,27 @@ async def moderate_story_tags(
     db: AsyncSession,
     story_id: str,
     *,
-    field_tag_id: int | None,
-    profession_tag_id: int | None,
-    obstacle_tag_id: int | None,
+    field_tag_ids: list[int] | None,
+    profession_tag_ids: list[int] | None,
+    obstacle_tag_ids: list[int] | None,
     country_tag_id: int | None = None,
     age_tag_id: int | None = None,
 ) -> bool:
-    # модераторша правит теги перед публикацией: профессия, страна и возраст
-    # в колонках, сфера и сомнение в m2m, чужие темы не трогаем
+    # модераторша правит теги перед публикацией: страна и возраст в колонках,
+    # сферы, профессии и сомнения в m2m, чужие темы не трогаем
     story = await _get_submission(db, story_id)
     if story is None:
         return False
 
-    story.profession_tag_id = profession_tag_id
     story.country_tag_id = country_tag_id
     story.age_tag_id = age_tag_id
     db.add(story)
 
-    # прежние сфера и сомнение убираем, темы остаются как были
+    field_tag_ids = await _checked_list(db, field_tag_ids, "fields")
+    profession_tag_ids = await _checked_list(db, profession_tag_ids, "professions")
+    obstacle_tag_ids = await _checked_list(db, obstacle_tag_ids, "obstacles")
+
+    # прежние сферы, профессии и сомнения убираем, темы остаются как были
     await db.execute(
         delete(StoryTag).where(
             StoryTag.story_id == story.id,
@@ -215,14 +239,14 @@ async def moderate_story_tags(
                 select(Tag.id).where(
                     Tag.group_id.in_(
                         select(TagGroup.id).where(
-                            TagGroup.code.in_(["fields", "obstacles"])
+                            TagGroup.code.in_(["fields", "obstacles", "professions"])
                         )
                     )
                 )
             ),
         )
     )
-    for tag_id in {t for t in (field_tag_id, obstacle_tag_id) if t}:
+    for tag_id in [*field_tag_ids, *profession_tag_ids, *obstacle_tag_ids]:
         db.add(StoryTag(story_id=story.id, tag_id=tag_id))
     await db.flush()
     return True

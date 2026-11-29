@@ -10,7 +10,7 @@ from app.models.enums import (
     StoryType,
     VerificationStatus,
 )
-from app.services.submissions import _checked
+from app.services.submissions import _checked, _checked_list
 
 # официальная история авторки: после модерации становится проверенной биографией
 # с подписью «авторка истории» и списком источников
@@ -51,9 +51,9 @@ async def submit_official(
     title: str,
     text: str,
     sources: list[dict],
-    field_tag_id: int | None = None,
-    profession_tag_id: int | None = None,
-    obstacle_tag_id: int | None = None,
+    field_tag_ids: list[int] | None = None,
+    profession_tag_ids: list[int] | None = None,
+    obstacle_tag_ids: list[int] | None = None,
     country_tag_id: int | None = None,
     age_tag_id: int | None = None,
 ) -> Story:
@@ -84,9 +84,9 @@ async def submit_official(
     display_name = (profile.display_name if profile else None) or "авторка"
 
     # теги проверяем по тем же правилам что и пользовательские истории
-    field_tag_id = await _checked(db, field_tag_id, "fields")
-    profession_tag_id = await _checked(db, profession_tag_id, "professions")
-    obstacle_tag_id = await _checked(db, obstacle_tag_id, "obstacles")
+    field_tag_ids = await _checked_list(db, field_tag_ids, "fields")
+    profession_tag_ids = await _checked_list(db, profession_tag_ids, "professions")
+    obstacle_tag_ids = await _checked_list(db, obstacle_tag_ids, "obstacles")
     country_tag_id = await _checked(db, country_tag_id, "countries")
     age_tag_id = await _checked(db, age_tag_id, "age_categories")
 
@@ -100,7 +100,6 @@ async def submit_official(
         verification_status=VerificationStatus.PENDING,
         publication_status=PublicationStatus.DRAFT,
         is_anonymous=False,
-        profession_tag_id=profession_tag_id,
         country_tag_id=country_tag_id,
         age_tag_id=age_tag_id,
         created_by=user.id,
@@ -108,8 +107,8 @@ async def submit_official(
     db.add(story)
     await db.flush()
 
-    # сфера и сомнение живут в m2m-тегах истории вместе с темами
-    for tag_id in {t for t in (field_tag_id, obstacle_tag_id) if t}:
+    # сферы, профессии и сомнения — m2m-теги истории
+    for tag_id in [*field_tag_ids, *profession_tag_ids, *obstacle_tag_ids]:
         db.add(StoryTag(story_id=story.id, tag_id=tag_id))
 
     for source in clean_sources:

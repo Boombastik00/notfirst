@@ -56,9 +56,6 @@ class Story(Base):
     country_tag_id: Mapped[int | None] = mapped_column(
         sa.ForeignKey("tags.id", ondelete="RESTRICT"), index=True
     )
-    profession_tag_id: Mapped[int | None] = mapped_column(
-        sa.ForeignKey("tags.id", ondelete="RESTRICT"), index=True
-    )
     age_tag_id: Mapped[int | None] = mapped_column(
         sa.ForeignKey("tags.id", ondelete="RESTRICT"), index=True
     )

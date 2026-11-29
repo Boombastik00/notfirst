@@ -41,9 +41,10 @@ class DailyOut(BaseModel):
 class SubmitStoryIn(BaseModel):
     text: str = Field(min_length=1, max_length=15000)
     title: str | None = Field(default=None, max_length=200)
-    field_tag_id: int | None = None
-    profession_tag_id: int | None = None
-    obstacle_tag_id: int | None = None
+    # можно несколько: сферы, профессии и сомнения героини
+    field_tag_ids: list[int] = Field(default_factory=list, max_length=10)
+    profession_tag_ids: list[int] = Field(default_factory=list, max_length=10)
+    obstacle_tag_ids: list[int] = Field(default_factory=list, max_length=10)
     # согласие на публикацию и распространение сведений из истории, без него не публикуем
     consent_publication: bool = False
 
@@ -57,10 +58,10 @@ class SubmitOfficialIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=200, max_length=50000)
     sources: list[OfficialSourceIn] = Field(default_factory=list)
-    # необязательные теги как у пользовательских исторей: сфера, профессия, сомнение
-    field_tag_id: int | None = None
-    profession_tag_id: int | None = None
-    obstacle_tag_id: int | None = None
+    # можно несколько: сферы, профессии и сомнения героини
+    field_tag_ids: list[int] = Field(default_factory=list, max_length=10)
+    profession_tag_ids: list[int] = Field(default_factory=list, max_length=10)
+    obstacle_tag_ids: list[int] = Field(default_factory=list, max_length=10)
     # страна и возрастная категория героини — участвуют в подборе
     country_tag_id: int | None = None
     age_tag_id: int | None = None
@@ -68,9 +69,9 @@ class SubmitOfficialIn(BaseModel):
 
 class ModerationUpdateIn(BaseModel):
     # модераторша может поправить теги перед публикацией если авторка ошиблась
-    field_tag_id: int | None = None
-    profession_tag_id: int | None = None
-    obstacle_tag_id: int | None = None
+    field_tag_ids: list[int] = Field(default_factory=list, max_length=10)
+    profession_tag_ids: list[int] = Field(default_factory=list, max_length=10)
+    obstacle_tag_ids: list[int] = Field(default_factory=list, max_length=10)
     country_tag_id: int | None = None
     age_tag_id: int | None = None
 
@@ -90,8 +91,8 @@ class PendingStoryOut(BaseModel):
     story_type: str = "community_story"
     sources: list[dict] = []
     # теги авторки: модераторша видит и может поправить при публикации
-    field_tag_id: int | None = None
-    profession_tag_id: int | None = None
-    obstacle_tag_id: int | None = None
+    field_tag_ids: list[int] = []
+    profession_tag_ids: list[int] = []
+    obstacle_tag_ids: list[int] = []
     country_tag_id: int | None = None
     age_tag_id: int | None = None

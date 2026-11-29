@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import Modal from "@/components/Modal";
 import SearchSelect from "@/components/SearchSelect";
+import TagMultiSelect from "@/components/TagMultiSelect";
 import { apiFetch, type TagInfo } from "@/lib/api";
 
 interface PendingStory {
@@ -16,9 +17,9 @@ interface PendingStory {
   created_at: string;
   story_type: string;
   sources: { title: string; url: string | null }[];
-  field_tag_id: number | null;
-  profession_tag_id: number | null;
-  obstacle_tag_id: number | null;
+  field_tag_ids: number[];
+  profession_tag_ids: number[];
+  obstacle_tag_ids: number[];
   country_tag_id: number | null;
   age_tag_id: number | null;
 }
@@ -41,9 +42,9 @@ export default function ModerationPage() {
 
   // окошко публикации: проверка перед финальным шагом
   const [confirming, setConfirming] = useState<PendingStory | null>(null);
-  const [pubProfession, setPubProfession] = useState<number | null>(null);
-  const [pubField, setPubField] = useState<number | null>(null);
-  const [pubObstacle, setPubObstacle] = useState<number | null>(null);
+  const [pubProfessions, setPubProfessions] = useState<number[]>([]);
+  const [pubFields, setPubFields] = useState<number[]>([]);
+  const [pubObstacles, setPubObstacles] = useState<number[]>([]);
   const [pubCountry, setPubCountry] = useState<number | null>(null);
   const [pubAge, setPubAge] = useState<number | null>(null);
 
@@ -92,9 +93,9 @@ export default function ModerationPage() {
 
   function openConfirm(s: PendingStory) {
     // стартуем с тегов авторки: если всё верно — просто подтвердишь
-    setPubProfession(s.profession_tag_id);
-    setPubField(s.field_tag_id);
-    setPubObstacle(s.obstacle_tag_id);
+    setPubProfessions(s.profession_tag_ids ?? []);
+    setPubFields(s.field_tag_ids ?? []);
+    setPubObstacles(s.obstacle_tag_ids ?? []);
     setPubCountry(s.country_tag_id);
     setPubAge(s.age_tag_id);
     setConfirming(s);
@@ -109,9 +110,9 @@ export default function ModerationPage() {
       await apiFetch(`/api/v1/moderation/${confirming.id}/publish`, {
         method: "POST",
         body: JSON.stringify({
-          field_tag_id: pubField,
-          profession_tag_id: pubProfession,
-          obstacle_tag_id: pubObstacle,
+          field_tag_ids: pubFields,
+          profession_tag_ids: pubProfessions,
+          obstacle_tag_ids: pubObstacles,
           country_tag_id: pubCountry,
           age_tag_id: pubAge,
         }),
@@ -213,26 +214,26 @@ export default function ModerationPage() {
         <Modal title="опубликовать историю?" onClose={() => setConfirming(null)}>
           <p>ты точно всё проверила? после публикации история появится в каталоге</p>
           <p>при необходимости поправь данные — если всё соответствует, просто подтверди:</p>
-          <SearchSelect
-            label="профессия"
-            value={pubProfession}
-            onChange={setPubProfession}
+          <TagMultiSelect
+            label="профессии"
             options={professions}
-            placeholder="выбрать профессию"
+            selected={pubProfessions}
+            onChange={setPubProfessions}
+            placeholder="искать профессии"
           />
-          <SearchSelect
-            label="сфера деятельности"
-            value={pubField}
-            onChange={setPubField}
+          <TagMultiSelect
+            label="сферы деятельности"
             options={fields}
-            placeholder="выбрать сферу"
+            selected={pubFields}
+            onChange={setPubFields}
+            placeholder="искать сферы"
           />
-          <SearchSelect
-            label="сомнение героини"
-            value={pubObstacle}
-            onChange={setPubObstacle}
+          <TagMultiSelect
+            label="сомнения героини"
             options={obstacles}
-            placeholder="выбрать сомнение"
+            selected={pubObstacles}
+            onChange={setPubObstacles}
+            placeholder="искать сомнения"
           />
           <SearchSelect
             label="страна"

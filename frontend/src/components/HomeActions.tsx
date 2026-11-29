@@ -126,9 +126,9 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
         body: JSON.stringify({
           text: storyText,
           title: storyTitle || null,
-          profession_tag_id: profession,
-          field_tag_id: field,
-          obstacle_tag_id: obstacles.length === 1 ? obstacles[0] : null,
+          profession_tag_ids: profession ? [profession] : [],
+          field_tag_ids: field ? [field] : [],
+          obstacle_tag_ids: obstacles,
           consent_publication: publishConsent,
         }),
       });

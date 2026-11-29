@@ -71,7 +71,12 @@ async def apply_catalog_filters(
     if clean_filters.get("country"):
         stmt = stmt.where(Story.country_tag_id == clean_filters["country"])
     if clean_filters.get("profession"):
-        stmt = stmt.where(Story.profession_tag_id == clean_filters["profession"])
+        # профессии в m2m-тегах, совпадение по любой из них
+        stmt = stmt.where(
+            Story.id.in_(
+                select(StoryTag.story_id).where(StoryTag.tag_id == clean_filters["profession"])
+            )
+        )
 
     # m2m-теги: тема, препятствие, сфера
     for name in ("field", "obstacle", "theme"):
@@ -122,13 +127,14 @@ async def list_stories(
         .all()
     )
 
-    # имена страны и профессии для карточек одним запросом
-    tag_ids = {s.country_tag_id for s in stories} | {s.profession_tag_id for s in stories}
+    # имена страны и возрастной категории одним запросом, профессии из тегов
+    tag_ids = {s.country_tag_id for s in stories}
     tag_ids.discard(None)
     names = {}
     if tag_ids:
         rows = (await db.execute(select(Tag.id, Tag.name_ru).where(Tag.id.in_(tag_ids)))).all()
         names = dict(rows)
+    professions = await professions_by_story(db, [s.id for s in stories])
 
     items = [
         {
@@ -140,11 +146,35 @@ async def list_stories(
             "is_anonymous": s.is_anonymous,
             "published_at": s.published_at,
             "country": names.get(s.country_tag_id),
-            "profession": names.get(s.profession_tag_id),
+            "profession": _join_names(professions.get(s.id)),
         }
         for s in stories
     ]
     return {"items": items, "total": total, "page": page, "pages": pages, "limit": limit}
+
+
+async def professions_by_story(db: AsyncSession, story_ids: list) -> dict:
+    # профессии исторей живут в m2m-тегах: возвращаем названия списком по каждой истории
+    if not story_ids:
+        return {}
+    rows = (
+        await db.execute(
+            select(StoryTag.story_id, Tag.name_ru)
+            .join(Tag, Tag.id == StoryTag.tag_id)
+            .join(TagGroup, TagGroup.id == Tag.group_id)
+            .where(StoryTag.story_id.in_(story_ids), TagGroup.code == "professions")
+            .order_by(Tag.sort_order)
+        )
+    ).all()
+    result: dict = {}
+    for story_id, name in rows:
+        result.setdefault(story_id, []).append(name)
+    return result
+
+
+def _join_names(names: list[str] | None) -> str | None:
+    # несколько профессий в подписи карточки через запятую
+    return ", ".join(names) if names else None
 
 
 async def get_own_story(db: AsyncSession, slug: str, user_id) -> dict | None:
@@ -180,7 +210,7 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
             select(Tag.name_ru, TagGroup.code)
             .join(StoryTag, StoryTag.tag_id == Tag.id)
             .join(TagGroup, TagGroup.id == Tag.group_id)
-            .where(StoryTag.story_id == story.id)
+            .where(StoryTag.story_id == story.id, TagGroup.code != "professions")
             .order_by(Tag.sort_order)
         )
     ).all()
@@ -196,11 +226,12 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
     )
 
     tag_names = {}
-    if {story.country_tag_id, story.profession_tag_id, story.age_tag_id} - {None}:
-        ids = {story.country_tag_id, story.profession_tag_id, story.age_tag_id}
+    if {story.country_tag_id, story.age_tag_id} - {None}:
+        ids = {story.country_tag_id, story.age_tag_id}
         ids.discard(None)
         rows = (await db.execute(select(Tag.id, Tag.name_ru).where(Tag.id.in_(ids)))).all()
         tag_names = dict(rows)
+    professions = await professions_by_story(db, [story.id])
 
     # подпись авторки для официальных историй: имя и ссылка на профиль
     author = None
@@ -221,7 +252,7 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
         "is_anonymous": story.is_anonymous,
         "published_at": story.published_at,
         "country": tag_names.get(story.country_tag_id),
-        "profession": tag_names.get(story.profession_tag_id),
+        "profession": _join_names(professions.get(story.id)),
         "age": tag_names.get(story.age_tag_id),
         "tags": [{"name": name, "group": code} for name, code in tag_rows],
         "sources": [

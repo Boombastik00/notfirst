@@ -135,7 +135,6 @@ async def _seed_stories(conn: sa.Connection, tag_id: dict[tuple[str, str], int])
             "verification_status": VerificationStatus(story.get("verification", "verified")),
             "publication_status": PublicationStatus(story.get("publication", "published")),
             "country_tag_id": tag_id[("countries", story["country"])],
-            "profession_tag_id": tag_id[("professions", story["profession"])],
             "age_tag_id": tag_id[("age_categories", story["age"])],
             "is_anonymous": bool(story.get("is_anonymous", False)),
             "created_by": None,
@@ -157,6 +156,7 @@ async def _seed_stories(conn: sa.Connection, tag_id: dict[tuple[str, str], int])
         # теги истории пересобираем с нуля
         await conn.execute(sa.delete(StoryTag).where(StoryTag.story_id == story_id))
         refs: set[tuple[str, str]] = set()
+        refs.add(("professions", story["profession"]))
         for theme in story.get("themes", []):
             refs.add(("themes", theme))
         for obstacle in story.get("obstacles", []):

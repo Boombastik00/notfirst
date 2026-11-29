@@ -122,7 +122,7 @@ async def test_submit_and_moderation_publish(api_client, db_session, fake_google
             "text": "я смогла перейти в разработку после тридцати и хочу рассказать как это было "
             "потому что мне самой не хватало таких историй когда я начинала",
             "title": "мой путь",
-            "field_tag_id": field,
+            "field_tag_ids": [field],
             "consent_publication": True,
         },
     )
@@ -234,7 +234,7 @@ async def test_submit_validates_text_and_tags(api_client, fake_google):
         "/api/v1/stories/submit",
         json={
             "text": "достаточно длинный текст истории чтобы пройти проверку длины",
-            "profession_tag_id": 999999,
+            "profession_tag_ids": [999999],
             "consent_publication": True,
         },
     )

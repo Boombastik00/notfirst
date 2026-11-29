@@ -43,7 +43,9 @@ async def story_of_the_day(db: AsyncSession) -> dict | None:
     row = (
         await db.execute(select(Story).where(Story.id == picked))
     ).scalar_one()
-    return _card(row, await _names(db, [row]))
+    from app.services.stories import professions_by_story
+
+    return _card(row, await _names(db, [row]), await professions_by_story(db, [row.id]))
 
 
 async def random_story(db: AsyncSession, *, age_tag_id=None, country_tag_id=None) -> dict | None:
@@ -64,13 +66,15 @@ async def random_story(db: AsyncSession, *, age_tag_id=None, country_tag_id=None
         )
     if story is None:
         return None
-    return _card(story, await _names(db, [story]))
+    from app.services.stories import professions_by_story
+
+    return _card(story, await _names(db, [story]), await professions_by_story(db, [story.id]))
 
 
 async def _names(db: AsyncSession, stories) -> dict:
     tag_ids = set()
     for s in stories:
-        tag_ids.update({s.country_tag_id, s.profession_tag_id})
+        tag_ids.add(s.country_tag_id)
     tag_ids.discard(None)
     if not tag_ids:
         return {}
@@ -78,7 +82,9 @@ async def _names(db: AsyncSession, stories) -> dict:
     return dict(rows)
 
 
-def _card(s: Story, names: dict) -> dict:
+def _card(s: Story, names: dict, professions: dict | None = None) -> dict:
+    professions = professions or {}
+    prof = ", ".join(professions.get(s.id, [])) or None
     return {
         "slug": s.slug,
         "title": s.title,
@@ -88,7 +94,7 @@ def _card(s: Story, names: dict) -> dict:
         "story_type": s.story_type.value,
         "is_anonymous": s.is_anonymous,
         "country": names.get(s.country_tag_id),
-        "profession": names.get(s.profession_tag_id),
+        "profession": prof,
     }
 
 
@@ -141,14 +147,16 @@ async def recommend(
                     reasons.append(
                         {"dimension": "obstacle", "text": REASON_TEMPLATES["obstacle"], "tag": name}
                     )
-        if profession_tag_id and s.profession_tag_id == profession_tag_id:
+        if profession_tag_id and any(
+            group == "professions" and tag_id == profession_tag_id for tag_id, group, _ in tags
+        ):
             points += WEIGHTS["profession"]
             reasons.append({"dimension": "profession", "text": REASON_TEMPLATES["profession"], "tag": None})
-        if field_tag_id:
-            for tag_id, group, name in tags:
-                if group == "fields" and tag_id == field_tag_id:
-                    points += WEIGHTS["field"]
-                    reasons.append({"dimension": "field", "text": REASON_TEMPLATES["field"], "tag": name})
+        if field_tag_id and any(
+            group == "fields" and tag_id == field_tag_id for tag_id, group, _ in tags
+        ):
+            points += WEIGHTS["field"]
+            reasons.append({"dimension": "field", "text": REASON_TEMPLATES["field"], "tag": None})
         if profile:
             if profile.age_tag_id and s.age_tag_id == profile.age_tag_id:
                 points += WEIGHTS["age"]
@@ -162,9 +170,12 @@ async def recommend(
 
     # лента по убыванию совпадений: сомнения > профессия > сфера > страна > возраст
     names = await _names(db, [s for _, s in ranked])
+    from app.services.stories import professions_by_story
+
+    profs = await professions_by_story(db, [s.id for _, s in ranked])
     feed = [
         {
-            "story": _card(s, names),
+            "story": _card(s, names, profs),
             "match_reasons": reasons,
             "random": False,
         }
@@ -191,8 +202,10 @@ async def recommend(
         )
     ).scalars().all()
     ins_names = await _names(db, inspiration)
+    ins_professions = await professions_by_story(db, [s.id for s in inspiration])
     feed.extend(
-        {"story": _card(s, ins_names), "match_reasons": [], "random": True} for s in inspiration
+        {"story": _card(s, ins_names, ins_professions), "match_reasons": [], "random": True}
+        for s in inspiration
     )
 
     return {"feed": feed}
