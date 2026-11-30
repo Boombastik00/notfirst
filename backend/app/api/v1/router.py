@@ -10,6 +10,7 @@ from app.api.v1.endpoints import (
     profile,
     profiles,
     stories,
+    subscriptions,
     tags,
 )
 
@@ -23,5 +24,6 @@ api_router.include_router(profile.router)
 api_router.include_router(discovery.router)
 api_router.include_router(stories.router)
 api_router.include_router(favorites.router)
+api_router.include_router(subscriptions.router)
 api_router.include_router(notifications.router)
 api_router.include_router(profiles.router)

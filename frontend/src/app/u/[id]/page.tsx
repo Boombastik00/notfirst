@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 
 import SiteHeader from "@/components/SiteHeader";
 import StaffPanel from "@/components/StaffPanel";
+import SubscribeButton from "@/components/SubscribeButton";
 
 const backend = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:8000";
 
@@ -55,13 +56,15 @@ async function loadProfile(id: string) {
   const store = await cookies();
   const cookieHeader = store.toString();
 
-  const [profile, stories, catalog, me] = await Promise.all([
+  const [profile, stories, catalog, me, subscribed] = await Promise.all([
     fetchJson<PublicProfile>(`/api/v1/u/${id}`, ""),
     fetchJson<{ items: PublicStoryCard[] }>(`/api/v1/u/${id}/stories`, ""),
     fetchJson<{ items: Badge[] }>("/api/v1/u/badges", cookieHeader),
     fetchJson<{ role: string; id: string }>("/api/v1/auth/me", cookieHeader),
+    // подписана ли я на эту авторку: гостю просто false
+    fetchJson<boolean>(`/api/v1/subscriptions/subscribed/${id}`, cookieHeader),
   ]);
-  return { profile, stories, catalog, me };
+  return { profile, stories, catalog, me, subscribed };
 }
 
 export async function generateMetadata({
@@ -82,7 +85,7 @@ export default async function PublicProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { profile, stories, catalog, me } = await loadProfile(id);
+  const { profile, stories, catalog, me, subscribed } = await loadProfile(id);
 
   if (!profile) {
     return (
@@ -131,6 +134,16 @@ export default async function PublicProfilePage({
         ) : null}
 
         {profile.is_banned ? <p>аккаунт заблокирован</p> : null}
+
+        {profile.is_banned ? null : (
+          <p>
+            <SubscribeButton
+              authorId={profile.id}
+              initialSubscribed={Boolean(subscribed)}
+              canSubscribe={Boolean(me)}
+            />
+          </p>
+        )}
 
         {profile.current_field || profile.bio ? (
           <section>

@@ -194,16 +194,32 @@ async def publish_story(db: AsyncSession, story_id: str) -> bool:
     story.published_at = datetime.now(UTC)
     db.add(story)
 
-    # радостная новость авторке
-    if story.created_by is not None:
-        from app.services import notifications as notifications_service
+    from app.services import notifications as notifications_service
 
+    if story.created_by is not None:
+        # радостная новость авторке
         await notifications_service.create(
             db,
             story.created_by,
             notifications_service.KIND_STORY_PUBLISHED,
             {"slug": story.slug, "title": story.title},
         )
+
+        # и её подписчицам: новая история от той кого они читают
+        from app.models import Subscription
+
+        subscriber_rows = (
+            await db.execute(
+                select(Subscription.user_id).where(Subscription.author_id == story.created_by)
+            )
+        ).scalars().all()
+        for subscriber_id in subscriber_rows:
+            await notifications_service.create(
+                db,
+                subscriber_id,
+                notifications_service.KIND_NEW_FROM_SUBSCRIPTION,
+                {"slug": story.slug, "title": story.title},
+            )
     return True
 
 

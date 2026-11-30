@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 
 import GlobalSearch from "@/components/GlobalSearch";
 import HomeActions from "@/components/HomeActions";
@@ -28,15 +29,35 @@ interface DailyStory {
   };
 }
 
+interface SubscriptionFeedItem {
+  slug: string;
+  title: string;
+  woman_name: string;
+  short_description: string;
+  story_type: string;
+  is_anonymous: boolean;
+  country: string | null;
+  profession: string | null;
+}
+
 export default async function HomePage() {
   const viewer = await getViewer();
 
-  const [tagsResp, dailyResp] = await Promise.all([
+  const [tagsResp, dailyResp, subsResp] = await Promise.all([
     fetch(`${backend}/api/v1/tags`, { cache: "no-store" }),
     fetch(`${backend}/api/v1/stories/daily`, { cache: "no-store" }),
+    // лента подписок только вошедшим
+    viewer.isAuthed
+      ? fetch(`${backend}/api/v1/subscriptions/feed`, {
+          headers: { cookie: (await cookies()).toString() },
+          cache: "no-store",
+        })
+      : Promise.resolve(null),
   ]);
   const tags = tagsResp.ok ? ((await tagsResp.json()) as TagInfo[]) : [];
   const daily = dailyResp.ok ? ((await dailyResp.json()) as DailyStory) : null;
+  const subsFeed =
+    subsResp && subsResp.ok ? ((await subsResp.json()) as SubscriptionFeedItem[]) : [];
 
   const byGroup = (code: string) =>
     tags.filter((t) => t.group_code === code).map((t) => ({ id: t.id, name_ru: t.name_ru }));
@@ -74,6 +95,28 @@ export default async function HomePage() {
               </p>
               <p>{daily.story.short_description}</p>
             </article>
+          </section>
+        ) : null}
+
+        {viewer.isAuthed && subsFeed.length > 0 ? (
+          <section>
+            <h2>новое от подписок</h2>
+            {subsFeed.slice(0, 3).map((s) => (
+              <article key={s.slug}>
+                <h3>
+                  <Link href={`/stories/${s.slug}`}>{s.title}</Link>
+                </h3>
+                <p>
+                  {s.is_anonymous ? "имя скрыто" : s.woman_name}
+                  {s.country ? ` · ${s.country}` : ""}
+                  {s.profession ? ` · ${s.profession}` : ""}
+                </p>
+                <p>{s.short_description}</p>
+              </article>
+            ))}
+            <p>
+              <Link href="/subscriptions">все истории из подписок →</Link>
+            </p>
           </section>
         ) : null}
 

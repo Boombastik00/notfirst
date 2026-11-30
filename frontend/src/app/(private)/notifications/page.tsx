@@ -18,6 +18,7 @@ interface NotificationItem {
     badge?: string;
     label?: string;
     actor_name?: string;
+    actor_id?: string;
   } | null;
   created_at: string;
   read_at: string | null;
@@ -48,7 +49,15 @@ function describe(item: NotificationItem): { text: string; href: string | null }
         href: p.slug ? `/stories/${p.slug}` : null,
       };
     case "new_subscriber":
-      return { text: `${p.actor_name ?? ""} подписалась на вас`, href: null };
+      return {
+        text: `${p.actor_name ?? ""} подписалась на вас`,
+        href: p.actor_id ? `/u/${p.actor_id}` : null,
+      };
+    case "new_from_subscription":
+      return {
+        text: `новая история от авторки, на которую вы подписаны: «${p.title ?? ""}»`,
+        href: p.slug ? `/stories/${p.slug}` : null,
+      };
     case "comment_reply":
       return {
         text: `${p.actor_name ?? ""} ответила на ваш комментарий`,

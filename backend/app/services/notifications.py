@@ -14,6 +14,7 @@ KIND_BADGE_GRANTED = "badge_granted"
 KIND_STORY_FAVORITED = "story_favorited"
 # заделы на будущие фазы
 KIND_NEW_SUBSCRIBER = "new_subscriber"
+KIND_NEW_FROM_SUBSCRIPTION = "new_from_subscription"
 KIND_COMMENT_REPLY = "comment_reply"
 KIND_COMMENT_LIKED = "comment_liked"
 
