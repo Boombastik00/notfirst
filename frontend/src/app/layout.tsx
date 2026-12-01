@@ -9,9 +9,15 @@ export const metadata: Metadata = {
   description: "истории женщин с которыми можно себя соотнести",
 };
 
+// тема применяется до первой отрисовки чтобы не было вспышки светлого
+const THEME_BOOT = `(function(){try{var t=localStorage.getItem("nf-theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}}catch(e){}})()`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         {children}
         <SiteFooter />

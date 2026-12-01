@@ -74,19 +74,14 @@ async function loadFavorites(searchParams: Record<string, string | undefined>) {
     const byGroup = (code: string) =>
       tags.filter((t) => t.group_code === code).map((t) => ({ id: t.id, name_ru: t.name_ru }));
 
-    const byId = new Map(tags.map((t) => [t.id, t]));
+    // только сами сомнения без категорий, как в каталоге
     const options: FilterGroups = {
       countries: byGroup("countries"),
       professions: byGroup("professions"),
       fields: byGroup("fields"),
       obstacles: tags
-        .filter((t) => t.group_code === "obstacles")
-        .map((t) => ({
-          id: t.id,
-          name_ru: t.parent_id
-            ? `${t.name_ru} — ${byId.get(t.parent_id)?.name_ru ?? ""}`
-            : t.name_ru,
-        })),
+        .filter((t) => t.group_code === "obstacles" && t.parent_id !== null)
+        .map((t) => ({ id: t.id, name_ru: t.name_ru })),
       themes: byGroup("themes"),
     };
     return { items, options } as const;

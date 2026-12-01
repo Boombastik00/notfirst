@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export interface SearchSelectOption {
   id: number;
@@ -25,6 +25,7 @@ export default function SearchSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const inputId = useId();
 
   const selected = options.find((o) => o.id === value) ?? null;
 
@@ -49,10 +50,13 @@ export default function SearchSelect({
   const shown = open && query !== "" ? query : selected ? selected.name_ru : "";
 
   return (
-    <div ref={rootRef} style={{ position: "relative", display: "inline-block" }}>
-      <label>
-        {label}:{" "}
+    <div ref={rootRef} style={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
+      <label htmlFor={inputId} style={{ display: "block" }}>
+        {label}:
+      </label>
+      <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap", alignItems: "center" }}>
         <input
+          id={inputId}
           type="text"
           value={shown}
           placeholder={placeholder}
@@ -75,21 +79,21 @@ export default function SearchSelect({
               setQuery("");
             }
           }}
-          style={{ width: "12rem" }}
+          style={{ width: "12rem", maxWidth: "100%" }}
         />
-      </label>{" "}
-      <button
-        type="button"
-        aria-label={open ? "закрыть список" : "открыть список"}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          setOpen((v) => !v);
-          setQuery("");
-        }}
-        style={{ border: "none", background: "none", cursor: "pointer" }}
-      >
-        {open ? "▴" : "▾"}
-      </button>
+        <button
+          type="button"
+          aria-label={open ? "закрыть список" : "открыть список"}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setOpen((v) => !v);
+            setQuery("");
+          }}
+          style={{ border: "none", background: "none", cursor: "pointer" }}
+        >
+          {open ? "▴" : "▾"}
+        </button>
+      </div>
 
       {open ? (
         <div
@@ -100,8 +104,8 @@ export default function SearchSelect({
             zIndex: 10,
             maxHeight: "10rem",
             overflowY: "auto",
-            background: "#fff",
-            border: "1px solid #999",
+            background: "var(--panel)",
+            border: "1px solid var(--border)",
             minWidth: "12rem",
           }}
         >
@@ -142,7 +146,7 @@ export default function SearchSelect({
                 width: "100%",
                 textAlign: "left",
                 border: "none",
-                background: value === o.id ? "#eee" : "none",
+                background: value === o.id ? "var(--panel-accent)" : "none",
                 padding: "0.15rem 0.4rem",
                 cursor: "pointer",
               }}

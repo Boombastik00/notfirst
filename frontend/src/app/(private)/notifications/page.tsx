@@ -214,7 +214,7 @@ export default function NotificationsPage() {
       <h1>уведомления</h1>
 
       {permission === "default" ? (
-        <p style={{ border: "1px solid #888", padding: "0.5rem" }}>
+        <p style={{ border: "1px solid var(--border)", padding: "0.5rem" }}>
           разрешить платформе присылать вам уведомления? события будут всплывать на
           экране, пока сайт открыт
           <button type="button" onClick={askPermission} style={{ marginLeft: "0.5rem" }}>
@@ -255,7 +255,7 @@ export default function NotificationsPage() {
           <article
             key={item.id}
             style={{
-              borderTop: "1px solid #ddd",
+              borderTop: "1px solid var(--divider)",
               paddingTop: "0.5rem",
               fontWeight: item.read_at ? "normal" : "bold",
             }}

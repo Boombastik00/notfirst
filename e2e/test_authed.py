@@ -45,6 +45,8 @@ def test_official_story_full_cycle(authed_page):
     card = page.locator("article", has_text=title)
     card.wait_for()
     card.get_by_role("button", name="опубликовать").click()
+    # с модерации v2 публикация за модалкой подтверждения
+    page.get_by_role("button", name="да, уверена — опубликовать").click()
     page.locator("p[role=status]").wait_for()
     assert "опубликована" in page.locator("p[role=status]").inner_text()
 

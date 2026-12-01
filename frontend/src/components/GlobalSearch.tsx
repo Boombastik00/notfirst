@@ -145,7 +145,7 @@ export default function GlobalSearch() {
               stories.map((s) => (
                 <article
                   key={s.slug}
-                  style={{ borderTop: "1px solid #ddd", paddingTop: "0.5rem" }}
+                  style={{ borderTop: "1px solid var(--divider)", paddingTop: "0.5rem" }}
                 >
                   <h3>
                     <Link href={`/stories/${s.slug}`} onClick={close}>
@@ -169,8 +169,8 @@ export default function GlobalSearch() {
             accounts.map((a) => (
               <article
                 key={a.id}
-                style={{ borderTop: "1px solid #ddd", paddingTop: "0.5rem" }}
-              >
+                style={{ borderTop: "1px solid var(--divider)", paddingTop: "0.5rem" }}
+                >
                 <h3>
                   <Link href={`/u/${a.id}`} onClick={close}>
                     {a.display_name}
@@ -183,7 +183,7 @@ export default function GlobalSearch() {
                         key={b.code}
                         style={{
                           display: "inline-block",
-                          border: "1px solid #888",
+                          border: "1px solid var(--border)",
                           borderRadius: "1em",
                           padding: "0 0.6em",
                           marginRight: "0.4rem",

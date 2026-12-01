@@ -73,15 +73,11 @@ async function loadCatalog(searchParams: Record<string, string | undefined>) {
   const byGroup = (code: string) =>
     tags.filter((t) => t.group_code === code).map((t) => ({ id: t.id, name_ru: t.name_ru }));
 
-  const byId = new Map(tags.map((t) => [t.id, t]));
+  // в фильтре только сами сомнения (подтеги): категории не привязаны к историям
+  // и в списке выглядели дубликатом каждой формулировки
   const obstacles = tags
-    .filter((t) => t.group_code === "obstacles")
-    .map((t) => ({
-      id: t.id,
-      name_ru: t.parent_id
-        ? `${t.name_ru} — ${byId.get(t.parent_id)?.name_ru ?? ""}`
-        : t.name_ru,
-    }));
+    .filter((t) => t.group_code === "obstacles" && t.parent_id !== null)
+    .map((t) => ({ id: t.id, name_ru: t.name_ru }));
 
   const options: FilterGroups = {
     countries: byGroup("countries"),

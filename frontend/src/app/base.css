@@ -1,4 +1,5 @@
-/* минимальная база без темы. дизайн придет отдельным слоем поверх этой разметки */
+/* минимальная база. дизайн придет отдельным слоем поверх этой разметки
+   цвета живут в переменных: светлая тема по умолчанию, тёмная — класс на html */
 
 *,
 *::before,
@@ -6,10 +7,39 @@
   box-sizing: border-box;
 }
 
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --text: #1a1a1a;
+  --muted: #666;
+  --border: #999;
+  --divider: #ddd;
+  --panel: #fff;
+  --panel-accent: #eee;
+  --error: #a00;
+  --accent: #6a1b9a;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg: #212121;
+  --text: #e6e6e6;
+  --muted: #a3a3a3;
+  --border: #555;
+  --divider: #3a3a3a;
+  --panel: #2a2a2a;
+  --panel-accent: #383838;
+  --error: #e57373;
+  --accent: #c39bdb;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
   line-height: 1.6;
+  background: var(--bg);
+  color: var(--text);
+  overflow-wrap: break-word;
 }
 
 main,
@@ -27,4 +57,30 @@ a {
 
 ul {
   padding-left: 1.25rem;
+}
+
+/* меню шапки и подвала: в строку с переносом, на телефоне ложится в несколько рядов */
+header nav ul,
+footer nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+/* контролы наследуют шрифт страницы: иначе системный мелкий шрифт полей
+   и iOS-зум при фокусе на телефоне */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  max-width: 100%;
+}
+
+/* поля с подписью в формах выстроены друг под другом */
+fieldset label {
+  display: block;
 }

@@ -121,7 +121,7 @@ export default async function PublicProfilePage({
                 key={b.code}
                 style={{
                   display: "inline-block",
-                  border: "1px solid #888",
+                  border: "1px solid var(--border)",
                   borderRadius: "1em",
                   padding: "0 0.6em",
                   marginRight: "0.4rem",
@@ -169,7 +169,7 @@ export default async function PublicProfilePage({
             <p>опубликованных историй пока нет</p>
           ) : (
             stories.items.map((s) => (
-              <article key={s.slug} style={{ borderTop: "1px solid #ddd", paddingTop: "0.5rem" }}>
+              <article key={s.slug} style={{ borderTop: "1px solid var(--divider)", paddingTop: "0.5rem" }}>
                 <h3>
                   <Link href={`/stories/${s.slug}`}>{s.title}</Link>
                 </h3>

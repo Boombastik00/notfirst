@@ -92,14 +92,14 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
   const renderComment = (c: CommentItem, isReply: boolean) => (
     <li
       key={c.id}
-      style={isReply ? { marginLeft: "1.5rem", borderLeft: "2px solid #ddd", paddingLeft: "0.75rem" } : undefined}
+      style={isReply ? { marginLeft: "1.5rem", borderLeft: "2px solid var(--divider)", paddingLeft: "0.75rem" } : undefined}
     >
       <p style={{ marginBottom: "0.15rem" }}>
         <Link href={`/u/${c.user_id}`}>{c.display_name}</Link>{" "}
-        <small style={{ color: "#666" }}>{fmtDate(c.created_at)}</small>
+        <small style={{ color: "var(--muted)" }}>{fmtDate(c.created_at)}</small>
       </p>
       {c.is_deleted ? (
-        <p style={{ color: "#999" }}>комментарий удалён</p>
+        <p style={{ color: "var(--muted)" }}>комментарий удалён</p>
       ) : (
         <>
           <p style={{ whiteSpace: "pre-wrap", marginTop: 0, marginBottom: "0.3rem" }}>{c.text}</p>
@@ -158,7 +158,7 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
     <section>
       <h2>комментарии</h2>
 
-      {error ? <p style={{ color: "#a00" }}>{error}</p> : null}
+      {error ? <p style={{ color: "var(--error)" }}>{error}</p> : null}
 
       {items === null ? (
         <p>загружаем…</p>
@@ -190,7 +190,7 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
             placeholder="поддержать авторку или поделиться чем отозвалась история"
             style={{ width: "100%" }}
           />
-          <p style={{ fontSize: "0.9rem", color: "#666" }}>
+          <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
             правила коротко: без оскорблений и травли, без непрошеных советов и оценок, без
             личных данных и ссылок на соцсети. модераторки могут удалять комментарии на месте
           </p>

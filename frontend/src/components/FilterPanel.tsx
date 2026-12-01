@@ -83,7 +83,7 @@ export default function FilterPanel({
       <fieldset>
         <legend>фильтры</legend>
 
-        <label>
+        <label style={{ display: "block" }}>
           поиск:{" "}
           <input
             type="search"
@@ -91,7 +91,7 @@ export default function FilterPanel({
             onChange={(e) => setQ(e.target.value)}
             maxLength={100}
             placeholder="имя героини или слово"
-            style={{ width: "12rem" }}
+            style={{ maxWidth: "100%" }}
           />
         </label>
 
@@ -145,7 +145,7 @@ export default function FilterPanel({
           />
         </div>
 
-        <label>
+        <label style={{ display: "block" }}>
           тип:{" "}
           <select value={storyType} onChange={(e) => setStoryType(e.target.value)}>
             <option value="">любой</option>
@@ -157,7 +157,7 @@ export default function FilterPanel({
           </select>
         </label>
 
-        <label>
+        <label style={{ display: "block" }}>
           сортировка:{" "}
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
             {sortVariants.map((s) => (

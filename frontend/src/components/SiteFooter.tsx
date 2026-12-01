@@ -15,9 +15,9 @@ export default function SiteFooter() {
   return (
     <footer>
       <nav>
-        <ul>
+        <ul style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem 0.75rem", listStyle: "none", padding: 0 }}>
           {LINKS.map((link) => (
-            <li key={link.href} style={{ display: "inline-block", marginRight: "0.75rem" }}>
+            <li key={link.href}>
               <Link href={link.href}>{link.label}</Link>
             </li>
           ))}

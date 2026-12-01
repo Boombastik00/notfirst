@@ -178,7 +178,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
               <button
                 type="button"
                 onClick={() => setOpenCategory(openCategory === cat.id ? null : cat.id)}
-                style={{ border: "1px solid #999", background: openCategory === cat.id ? "#eee" : "none", padding: "0.3rem 0.6rem", cursor: "pointer", width: "100%", textAlign: "left" }}
+                style={{ border: "1px solid var(--border)", background: openCategory === cat.id ? "var(--panel-accent)" : "none", padding: "0.3rem 0.6rem", cursor: "pointer", width: "100%", textAlign: "left" }}
               >
                 {openCategory === cat.id ? "▾ " : "▸ "}
                 {cat.name_ru}
@@ -254,7 +254,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
               <button
                 type="button"
                 onClick={() => setOpenCategory(openCategory === cat.id ? null : cat.id)}
-                style={{ border: "1px solid #999", background: openCategory === cat.id ? "#eee" : "none", padding: "0.3rem 0.6rem", cursor: "pointer", width: "100%", textAlign: "left" }}
+                style={{ border: "1px solid var(--border)", background: openCategory === cat.id ? "var(--panel-accent)" : "none", padding: "0.3rem 0.6rem", cursor: "pointer", width: "100%", textAlign: "left" }}
               >
                 {openCategory === cat.id ? "▾ " : "▸ "}
                 {cat.name_ru}
@@ -315,7 +315,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
       </nav>
 
       {toast ? (
-        <p role="status" style={{ border: "1px solid #6a1b9a", padding: "0.5rem" }}>
+        <p role="status" style={{ border: "1px solid var(--accent)", padding: "0.5rem" }}>
           {toast}{" "}
           <button type="button" onClick={() => setToast(null)} aria-label="закрыть уведомление">
             ✕
@@ -379,7 +379,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
                   key={b.key}
                   type="button"
                   onClick={() => fetchRecommendation({})}
-                  style={{ display: "block", marginTop: "0.3rem", border: "none", background: "none", color: "#6a1b9a", cursor: "pointer", textDecoration: "underline", padding: 0 }}
+                  style={{ display: "block", marginTop: "0.3rem", border: "none", background: "none", color: "var(--accent)", cursor: "pointer", textDecoration: "underline", padding: 0 }}
                 >
                   {b.label}
                 </button>
@@ -396,7 +396,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
             <button
               type="button"
               onClick={() => setShowRules(!showRules)}
-              style={{ border: "none", background: "none", color: "#6a1b9a", cursor: "pointer", textDecoration: "underline", padding: 0 }}
+              style={{ border: "none", background: "none", color: "var(--accent)", cursor: "pointer", textDecoration: "underline", padding: 0 }}
             >
               не нарушает правила
             </button>
@@ -484,7 +484,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
                   <Link href={`/stories/${s.slug}`}>открыть целиком</Link>
                 </p>
                 {extraCommunity && extraCommunity.slug !== s.slug ? (
-                  <div style={{ borderTop: "1px dashed #999", marginTop: "0.75rem", paddingTop: "0.5rem" }}>
+                  <div style={{ borderTop: "1px dashed var(--divider)", marginTop: "0.75rem", paddingTop: "0.5rem" }}>
                     <h3>а вот ещё — живая история из сообщества</h3>
                     <p>
                       {extraCommunity.is_anonymous ? "имя скрыто" : extraCommunity.woman_name}
@@ -501,7 +501,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
                   {hasNext ? (
                     <>
                       {nextIsInspiration ? (
-                        <p style={{ border: "1px dashed #999", padding: "0.4rem" }}>
+                        <p style={{ border: "1px dashed var(--border)", padding: "0.4rem" }}>
                           по вашим ответам совпадений больше нет — дальше просто
                           вдохновляющие истории
                         </p>
@@ -527,7 +527,7 @@ function RulesNote() {
   return (
     <aside
       style={{
-        border: "1px dashed #999",
+        border: "1px dashed var(--border)",
         padding: "0.6rem",
         marginTop: "0.5rem",
         fontSize: "0.9rem",

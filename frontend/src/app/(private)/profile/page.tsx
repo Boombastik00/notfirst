@@ -136,7 +136,7 @@ export default function ProfilePage() {
               key={b.code}
               style={{
                 display: "inline-block",
-                border: "1px solid #888",
+                border: "1px solid var(--border)",
                 borderRadius: "1em",
                 padding: "0 0.6em",
                 marginRight: "0.4rem",
@@ -148,7 +148,7 @@ export default function ProfilePage() {
         </p>
       ) : null}
       {rejectionNotice ? (
-        <p role="status" style={{ border: "1px solid #b00020", padding: "0.5rem" }}>
+        <p role="status" style={{ border: "1px solid var(--error)", padding: "0.5rem" }}>
           к сожалению, одна из ваших историй не прошла модерацию :(
           <button type="button" onClick={dismissRejection} style={{ marginLeft: "0.5rem" }}>
             понятно

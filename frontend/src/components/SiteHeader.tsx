@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import LogoutButton from "./LogoutButton";
+import ThemeToggle from "./ThemeToggle";
 import type { MeInfo } from "@/lib/api";
 
 const MODERATION_ROLES = new Set(["admin", "moderator"]);
@@ -41,6 +42,9 @@ export default async function SiteHeader() {
           </li>
           <li>
             <Link href="/catalog">каталог</Link>
+          </li>
+          <li>
+            <ThemeToggle />
           </li>
           {me ? (
             <>

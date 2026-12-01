@@ -123,7 +123,7 @@ export default function OnboardingPage() {
             ))}
             {data.options.age_categories.find((t) => t.id === ageId)?.slug === "under-18" ? (
               <p>
-                <label style={{ display: "block", border: "1px dashed #999", padding: "0.5rem" }}>
+                <label style={{ display: "block", border: "1px dashed var(--border)", padding: "0.5rem" }}>
                   <input
                     type="checkbox"
                     checked={parentAgreed}

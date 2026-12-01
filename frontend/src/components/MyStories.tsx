@@ -102,7 +102,7 @@ export default function MyStories() {
       ) : null}
 
       {visible.map((s) => (
-        <article key={s.slug} style={{ borderTop: "1px solid #ddd", paddingTop: "0.5rem" }}>
+        <article key={s.slug} style={{ borderTop: "1px solid var(--divider)", paddingTop: "0.5rem" }}>
           <h3>
             <Link href={`/stories/${s.slug}`}>{s.title}</Link>
           </h3>

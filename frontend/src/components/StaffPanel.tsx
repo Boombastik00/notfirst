@@ -81,7 +81,7 @@ export default function StaffPanel({
   }
 
   return (
-    <section style={{ border: "1px solid #bbb", padding: "0.5rem" }}>
+    <section style={{ border: "1px solid var(--border)", padding: "0.5rem" }}>
       <p>
         <button type="button" disabled={busy} onClick={() => setOpen(!open)}>
           {open ? "×" : "+"} префиксы

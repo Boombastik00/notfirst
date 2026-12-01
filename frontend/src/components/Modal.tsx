@@ -31,7 +31,7 @@ export default function Modal({
     >
       <div
         style={{
-          background: "#fff",
+          background: "var(--panel)",
           maxWidth: "34rem",
           width: "100%",
           maxHeight: "85vh",
