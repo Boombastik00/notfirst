@@ -48,6 +48,11 @@ function describe(item: NotificationItem): { text: string; href: string | null }
         text: `${p.actor_name ?? "пользовательница"} сохранила вашу историю «${p.title ?? ""}»`,
         href: p.slug ? `/stories/${p.slug}` : null,
       };
+    case "story_thanks":
+      return {
+        text: `${p.actor_name ?? "пользовательница"} сказала спасибо за историю «${p.title ?? ""}»`,
+        href: p.slug ? `/stories/${p.slug}` : null,
+      };
     case "new_subscriber":
       return {
         text: `${p.actor_name ?? ""} подписалась на вас`,

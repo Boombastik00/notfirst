@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 
 import CommentsSection from "@/components/CommentsSection";
 import FavoriteButton from "@/components/FavoriteButton";
+import ThankButton from "@/components/ThankButton";
 import SiteHeader from "@/components/SiteHeader";
 import { getViewer } from "@/lib/viewer";
 
@@ -97,6 +98,11 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
               slug={story.slug}
               initial={viewer.favoriteSlugs.has(story.slug)}
               canToggle={viewer.isAuthed}
+            />{" "}
+            <ThankButton
+              slug={story.slug}
+              initial={viewer.thankedSlugs.has(story.slug)}
+              canThank={viewer.isAuthed}
             />
           </p>
           <p>

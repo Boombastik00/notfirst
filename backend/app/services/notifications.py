@@ -12,6 +12,7 @@ KIND_STORY_PUBLISHED = "story_published"
 KIND_STORY_REJECTED = "story_rejected"
 KIND_BADGE_GRANTED = "badge_granted"
 KIND_STORY_FAVORITED = "story_favorited"
+KIND_STORY_THANKS = "story_thanks"
 # заделы на будущие фазы
 KIND_NEW_SUBSCRIBER = "new_subscriber"
 KIND_NEW_FROM_SUBSCRIPTION = "new_from_subscription"

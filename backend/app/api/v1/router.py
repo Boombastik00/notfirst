@@ -13,6 +13,7 @@ from app.api.v1.endpoints import (
     stories,
     subscriptions,
     tags,
+    thanks,
 )
 
 api_router = APIRouter()
@@ -27,6 +28,8 @@ api_router.include_router(stories.router)
 # /stories/{slug}/comments — два сегмента, с /stories/{slug} не конфликтует
 api_router.include_router(comments.router)
 api_router.include_router(favorites.router)
+# «спасибо» за историю: свои пути, с /stories/{slug} и /profile не конфликтуют
+api_router.include_router(thanks.router)
 api_router.include_router(subscriptions.router)
 api_router.include_router(notifications.router)
 api_router.include_router(profiles.router)

@@ -3,6 +3,7 @@ from app.models.comment import Comment
 from app.models.favorite import Favorite
 from app.models.notification import Notification
 from app.models.story import Story, StorySource, StoryTag
+from app.models.story_thank import StoryThank
 from app.models.subscription import Subscription
 from app.models.tag import Tag, TagGroup
 from app.models.user import (
@@ -24,6 +25,7 @@ __all__ = [
     "Story",
     "StorySource",
     "StoryTag",
+    "StoryThank",
     "Subscription",
     "Tag",
     "TagGroup",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import MyStories from "@/components/MyStories";
+import MyThanks from "@/components/MyThanks";
 import SearchSelect from "@/components/SearchSelect";
 import { apiFetch, type MeInfo, type OnboardingInfo, type ProfileInfo, type TagInfo } from "@/lib/api";
 
@@ -232,7 +233,9 @@ export default function ProfilePage() {
 
       <MyStories />
 
-      {notice ? <p>{notice}</p> : null}
+      <MyThanks />
+
+      {notice ? <p role="status">{notice}</p> : null}
       {error ? <p>{error}</p> : null}
 
       <button disabled={busy} onClick={save}>
