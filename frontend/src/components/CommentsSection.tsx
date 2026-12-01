@@ -1,0 +1,220 @@
+"use client";
+
+import { Fragment, useEffect, useState } from "react";
+import Link from "next/link";
+
+import { apiFetch } from "@/lib/api";
+
+interface CommentItem {
+  id: string;
+  parent_id: string | null;
+  user_id: string;
+  display_name: string;
+  text: string | null;
+  is_deleted: boolean;
+  created_at: string;
+}
+
+interface Props {
+  slug: string;
+  canComment: boolean;
+  userId: string | null;
+  role: string | null;
+}
+
+const STAFF_ROLES = ["admin", "editor", "moderator"];
+
+// комментарии к истории: один уровень ответов, постмодерация удалением на месте
+export default function CommentsSection({ slug, canComment, userId, role }: Props) {
+  const [items, setItems] = useState<CommentItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+
+  const load = async () => {
+    try {
+      const data = await apiFetch<{ items: CommentItem[] }>(
+        `/api/v1/stories/${slug}/comments`
+      );
+      setItems(data.items);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "не получилось загрузить комментарии");
+      setItems([]);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+
+  const send = async (body: string, parentId: string | null) => {
+    setSending(true);
+    setError(null);
+    try {
+      await apiFetch(`/api/v1/stories/${slug}/comments`, {
+        method: "POST",
+        body: JSON.stringify({ text: body, parent_id: parentId }),
+      });
+      setText("");
+      setReplyTo(null);
+      setReplyText("");
+      setAgree(false);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "не получилось отправить");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    if (!window.confirm("точно удалить комментарий?")) return;
+    try {
+      await apiFetch(`/api/v1/comments/${id}`, { method: "DELETE" });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "не получилось удалить");
+    }
+  };
+
+  const canDelete = (c: CommentItem) =>
+    userId !== null && (c.user_id === userId || (role !== null && STAFF_ROLES.includes(role)));
+
+  const top = (items ?? []).filter((c) => c.parent_id === null);
+  const repliesOf = (id: string) => (items ?? []).filter((c) => c.parent_id === id);
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+
+  const renderComment = (c: CommentItem, isReply: boolean) => (
+    <li
+      key={c.id}
+      style={isReply ? { marginLeft: "1.5rem", borderLeft: "2px solid #ddd", paddingLeft: "0.75rem" } : undefined}
+    >
+      <p style={{ marginBottom: "0.15rem" }}>
+        <Link href={`/u/${c.user_id}`}>{c.display_name}</Link>{" "}
+        <small style={{ color: "#666" }}>{fmtDate(c.created_at)}</small>
+      </p>
+      {c.is_deleted ? (
+        <p style={{ color: "#999" }}>комментарий удалён</p>
+      ) : (
+        <>
+          <p style={{ whiteSpace: "pre-wrap", marginTop: 0, marginBottom: "0.3rem" }}>{c.text}</p>
+          <p style={{ marginTop: 0 }}>
+            {canComment ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyTo(replyTo === c.id ? null : c.id);
+                  setReplyText("");
+                }}
+              >
+                ответить
+              </button>
+            ) : null}
+            {canDelete(c) ? (
+              <>
+                {" "}
+                <button type="button" onClick={() => void remove(c.id)}>
+                  удалить
+                </button>
+              </>
+            ) : null}
+          </p>
+          {replyTo === c.id ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (replyText.trim()) void send(replyText, c.id);
+              }}
+            >
+              <textarea
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                maxLength={2000}
+                rows={3}
+                placeholder="поддержать авторку комментария"
+                style={{ width: "100%" }}
+              />
+              <p>
+                <button type="submit" disabled={sending || !replyText.trim()}>
+                  {sending ? "отправляем…" : "отправить ответ"}
+                </button>{" "}
+                <button type="button" onClick={() => setReplyTo(null)}>
+                  передумать
+                </button>
+              </p>
+            </form>
+          ) : null}
+        </>
+      )}
+    </li>
+  );
+
+  return (
+    <section>
+      <h2>комментарии</h2>
+
+      {error ? <p style={{ color: "#a00" }}>{error}</p> : null}
+
+      {items === null ? (
+        <p>загружаем…</p>
+      ) : items.length === 0 ? (
+        <p>комментариев пока нет — ваша поддержка может стать первой</p>
+      ) : (
+        <ul style={{ listStyle: "none", paddingLeft: 0 }}>
+          {top.map((c) => (
+            <Fragment key={c.id}>
+              {renderComment(c, false)}
+              {repliesOf(c.id).map((r) => renderComment(r, true))}
+            </Fragment>
+          ))}
+        </ul>
+      )}
+
+      {canComment ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim()) void send(text, null);
+          }}
+        >
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={2000}
+            rows={4}
+            placeholder="поддержать авторку или поделиться чем отозвалась история"
+            style={{ width: "100%" }}
+          />
+          <p style={{ fontSize: "0.9rem", color: "#666" }}>
+            правила коротко: без оскорблений и травли, без непрошеных советов и оценок, без
+            личных данных и ссылок на соцсети. модераторки могут удалять комментарии на месте
+          </p>
+          <p>
+            <label>
+              <input
+                type="checkbox"
+                checked={agree}
+                onChange={(e) => setAgree(e.target.checked)}
+              />{" "}
+              мой комментарий не нарушает правила сообщества
+            </label>
+          </p>
+          <p>
+            <button type="submit" disabled={sending || !agree || !text.trim()}>
+              {sending ? "отправляем…" : "отправить комментарий"}
+            </button>
+          </p>
+        </form>
+      ) : (
+        <p>
+          <Link href="/login">войдите</Link>, чтобы поддержать авторку комментарием
+        </p>
+      )}
+    </section>
+  );
+}

@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     auth,
+    comments,
     discovery,
     favorites,
     health,
@@ -23,6 +24,8 @@ api_router.include_router(profile.router)
 # discovery должен стоять раньше stories: иначе /stories/daily съестся как slug
 api_router.include_router(discovery.router)
 api_router.include_router(stories.router)
+# /stories/{slug}/comments — два сегмента, с /stories/{slug} не конфликтует
+api_router.include_router(comments.router)
 api_router.include_router(favorites.router)
 api_router.include_router(subscriptions.router)
 api_router.include_router(notifications.router)

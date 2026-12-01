@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
+import CommentsSection from "@/components/CommentsSection";
 import FavoriteButton from "@/components/FavoriteButton";
 import SiteHeader from "@/components/SiteHeader";
 import { getViewer } from "@/lib/viewer";
@@ -146,6 +147,13 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
             </section>
           ) : null}
         </article>
+
+        <CommentsSection
+          slug={story.slug}
+          canComment={viewer.isAuthed}
+          userId={viewer.userId}
+          role={viewer.role}
+        />
 
         {story.author ? (
           <p>

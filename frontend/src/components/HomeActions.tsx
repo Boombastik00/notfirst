@@ -483,7 +483,6 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
                 <p>
                   <Link href={`/stories/${s.slug}`}>открыть целиком</Link>
                 </p>
-                <p style={{ color: "#666" }}>комментарии появятся позже</p>
                 {extraCommunity && extraCommunity.slug !== s.slug ? (
                   <div style={{ borderTop: "1px dashed #999", marginTop: "0.75rem", paddingTop: "0.5rem" }}>
                     <h3>а вот ещё — живая история из сообщества</h3>
