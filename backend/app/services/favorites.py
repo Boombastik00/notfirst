@@ -1,5 +1,6 @@
 from fastapi import HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Favorite, Story, Tag
@@ -32,6 +33,13 @@ async def add_favorite(db: AsyncSession, user_id, slug: str) -> None:
     # повторное сохранение спокойно идемпотентно
     if existing is None:
         db.add(Favorite(user_id=user_id, story_id=story.id))
+        try:
+            # фиксация до коммита эндпоинта: конкурентный дубль ловится здесь
+            await db.flush()
+        except IntegrityError:
+            # параллельный запрос уже сохранил — просто идемпотентно молчим
+            await db.rollback()
+            return
         # авторке приятно знать что её историю сохранили, но только один раз
         if story.created_by is not None and story.created_by != user_id:
             from app.models import UserProfile

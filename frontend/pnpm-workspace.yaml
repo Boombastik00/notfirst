@@ -3,3 +3,6 @@ allowBuilds:
   esbuild: true
 overrides:
   postcss: ">=8.5.23"
+  # фиксы ghsa-5gmw-xhrv-c9v3 / ghsa-85c8-ppgw-ccpr / ghsa-ghv9-86vm-4v8m
+  tinypool: ">=2.1.2"
+  cross-spawn: ">=7.1.0"

@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Story, Subscription, User
@@ -29,6 +30,14 @@ async def subscribe(db: AsyncSession, user_id: UUID, author_id: UUID) -> None:
         return
 
     db.add(Subscription(user_id=user_id, author_id=author_id))
+    try:
+        # фиксация до коммита эндпоинта: конкурентный дубль всплывёт здесь,
+        # а не 500-й на общем коммите
+        await db.flush()
+    except IntegrityError:
+        # второй параллельный запрос успел первым — это та же идемпотентность
+        await db.rollback()
+        return
 
     # авторке приятно знать о новой подписчице
     from app.models import UserProfile

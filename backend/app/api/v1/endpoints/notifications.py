@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -35,7 +35,8 @@ async def read_one(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     # чужое или несуществующее событие ведёт себя как отсутствие
-    await notifications_service.mark_read(db, user.id, notification_id)
+    if not await notifications_service.mark_read(db, user.id, notification_id):
+        raise HTTPException(status_code=404, detail="событие не найдено")
     await db.commit()
     return Response(status_code=204)
 
