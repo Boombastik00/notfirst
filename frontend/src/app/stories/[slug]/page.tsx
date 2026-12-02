@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import CommentsSection from "@/components/CommentsSection";
+import Avatar from "@/components/Avatar";
 import FavoriteButton from "@/components/FavoriteButton";
 import ThankButton from "@/components/ThankButton";
 import SiteHeader from "@/components/SiteHeader";
@@ -41,7 +42,7 @@ interface StoryDetail {
   age: string | null;
   tags: { name: string; group: string }[];
   sources: { title: string; url: string | null; source_type: string }[];
-  author: { id: string; display_name: string } | null;
+  author: { id: string; display_name: string; avatar_url: string | null } | null;
 }
 
 async function loadStory(slug: string): Promise<StoryDetail | null> {
@@ -162,8 +163,9 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
         />
 
         {story.author ? (
-          <p>
+          <p style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
             авторка истории:{" "}
+            <Avatar url={story.author.avatar_url} name={story.author.display_name} size="medium" />
             <Link href={`/u/${story.author.id}`}>{story.author.display_name}</Link>
           </p>
         ) : null}

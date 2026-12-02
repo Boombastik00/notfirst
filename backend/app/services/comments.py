@@ -32,7 +32,7 @@ async def list_comments(db: AsyncSession, slug: str) -> dict:
 
     rows = (
         await db.execute(
-            select(Comment, UserProfile.display_name)
+            select(Comment, UserProfile.display_name, UserProfile.avatar_url)
             .outerjoin(UserProfile, UserProfile.user_id == Comment.user_id)
             .where(Comment.story_id == story.id)
             .order_by(Comment.created_at.desc())
@@ -47,12 +47,13 @@ async def list_comments(db: AsyncSession, slug: str) -> dict:
             "parent_id": str(comment.parent_id) if comment.parent_id else None,
             "user_id": str(comment.user_id),
             "display_name": (name or "пользовательница"),
+            "avatar_url": avatar if not comment.is_deleted else None,
             # удалённый комментарий текста не содержит
             "text": None if comment.is_deleted else comment.text,
             "is_deleted": comment.is_deleted,
             "created_at": comment.created_at,
         }
-        for comment, name in reversed(rows)
+        for comment, name, avatar in reversed(rows)
     ]
     return {"items": items, "total": len(items)}
 

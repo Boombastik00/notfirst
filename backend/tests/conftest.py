@@ -17,6 +17,13 @@ TEST_DATABASE_URL = os.getenv(
 )
 SERVER_URL = TEST_DATABASE_URL.rsplit("/", 1)[0] + "/postgres"
 
+# аватарки в тестах пишем во временную папку а не в /app
+from app.core.config import get_settings
+
+TEST_AVATAR_DIR = BACKEND_DIR / ".test-uploads" / "avatars"
+TEST_AVATAR_DIR.mkdir(parents=True, exist_ok=True)
+get_settings().__dict__["avatar_dir"] = str(TEST_AVATAR_DIR)
+
 
 @pytest.fixture(autouse=True)
 def _rate_limit_off():

@@ -34,6 +34,26 @@ async def list_notifications(db: AsyncSession, user_id: UUID, limit: int = 30) -
             .limit(limit)
         )
     ).scalars().all()
+
+    # аватарки авторок событий: подтягиваем по actor_id из payload
+    actor_ids = {
+        item
+        for n in rows
+        if (item := (n.payload or {}).get("actor_id"))
+    }
+    avatars: dict[str, str] = {}
+    if actor_ids:
+        from app.models.user import UserProfile
+
+        avatar_rows = (
+            await db.execute(
+                select(UserProfile.user_id, UserProfile.avatar_url).where(
+                    UserProfile.user_id.in_(actor_ids)
+                )
+            )
+        ).all()
+        avatars = {str(uid): url for uid, url in avatar_rows if url}
+
     return [
         {
             "id": n.id,
@@ -41,6 +61,7 @@ async def list_notifications(db: AsyncSession, user_id: UUID, limit: int = 30) -
             "payload": n.payload,
             "created_at": n.created_at,
             "read_at": n.read_at,
+            "actor_avatar": avatars.get((n.payload or {}).get("actor_id")),
         }
         for n in reversed(rows)
     ]

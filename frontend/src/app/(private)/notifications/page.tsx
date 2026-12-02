@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+import Avatar from "@/components/Avatar";
 import { apiFetch } from "@/lib/api";
 
 // локальная настройка всплывающих: браузер спросит сам в первый раз
@@ -12,6 +13,7 @@ const POLL_SECONDS = 30;
 interface NotificationItem {
   id: number;
   kind: string;
+  actor_avatar: string | null;
   payload: {
     slug?: string;
     title?: string;
@@ -265,7 +267,10 @@ export default function NotificationsPage() {
               fontWeight: item.read_at ? "normal" : "bold",
             }}
           >
-            <p>
+            <p style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              {item.actor_avatar ? (
+                <Avatar url={item.actor_avatar} name={item.payload?.actor_name ?? ""} size="small" />
+              ) : null}
               {href ? <Link href={href}>{text}</Link> : text}
             </p>
             <p>

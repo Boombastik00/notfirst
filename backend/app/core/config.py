@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # срок жизни сессии
     session_ttl_days: int = 30
 
+    # где живут загруженные аватарки (в докере — том)
+    avatar_dir: str = "/app/uploads/avatars"
+
     @property
     def admin_subs(self) -> set[str]:
         return {sub.strip() for sub in self.admin_google_subs.split(",") if sub.strip()}

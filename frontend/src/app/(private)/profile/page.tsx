@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import MyStories from "@/components/MyStories";
 import MyThanks from "@/components/MyThanks";
 import SearchSelect from "@/components/SearchSelect";
+import Avatar from "@/components/Avatar";
 import { apiFetch, type MeInfo, type OnboardingInfo, type ProfileInfo, type TagInfo } from "@/lib/api";
 
 export default function ProfilePage() {
@@ -27,6 +28,8 @@ export default function ProfilePage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [rejectionNotice, setRejectionNotice] = useState(false);
   const [badges, setBadges] = useState<{ code: string; label: string }[]>([]);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -37,6 +40,7 @@ export default function ProfilePage() {
         setProfile(p);
         setOptions(o.options);
         setName(p.display_name ?? "");
+        setAvatarUrl(p.avatar_url ?? null);
         setBio(p.bio ?? "");
         setAgeId(p.age?.id ?? null);
         setCountryId(p.country?.id ?? null);
@@ -61,6 +65,40 @@ export default function ProfilePage() {
     setRejectionNotice(false);
     await fetch("/api/v1/profile/acknowledge-rejection", { method: "POST" });
     router.refresh();
+  }
+
+  async function uploadAvatar(file: File) {
+    setAvatarBusy(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const resp = await fetch("/api/v1/profile/avatar", { method: "PUT", body: form });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => null);
+        throw new Error(body?.detail ?? "не удалось загрузить фото");
+      }
+      const data = (await resp.json()) as { avatar_url: string };
+      setAvatarUrl(data.avatar_url);
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function removeAvatar() {
+    setAvatarBusy(true);
+    try {
+      await apiFetch("/api/v1/profile/avatar", { method: "DELETE" });
+      setAvatarUrl(null);
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAvatarBusy(false);
+    }
   }
 
   async function save() {
@@ -130,6 +168,35 @@ export default function ProfilePage() {
   return (
     <main>
       <h1>профиль</h1>
+
+      <p style={{ display: "flex", alignItems: "center", gap: "0.7rem", flexWrap: "wrap" }}>
+        <Avatar url={avatarUrl} name={name || "вы"} size="large" />
+        <label style={{ cursor: "pointer" }}>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            style={{ display: "none" }}
+            disabled={avatarBusy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void uploadAvatar(file);
+              e.target.value = "";
+            }}
+          />
+          <span role="button" aria-disabled={avatarBusy}>
+            {avatarBusy ? "загружаем…" : avatarUrl ? "сменить фото" : "загрузить фото"}
+          </span>
+        </label>
+        {avatarUrl ? (
+          <button type="button" disabled={avatarBusy} onClick={removeAvatar}>
+            убрать
+          </button>
+        ) : null}
+        <small style={{ color: "var(--muted)", display: "block" }}>
+          jpg, png или webp до 5 МБ — станет аккуратным кружком
+        </small>
+      </p>
+
       {badges.length > 0 ? (
         <p>
           {badges.map((b) => (

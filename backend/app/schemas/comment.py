@@ -15,6 +15,7 @@ class CommentOut(BaseModel):
     parent_id: str | None = None
     user_id: str
     display_name: str
+    avatar_url: str | None = None
     text: str | None = None
     is_deleted: bool
     created_at: datetime

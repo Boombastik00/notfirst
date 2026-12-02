@@ -38,6 +38,9 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # аватарки живут в томе: переживают пересоздание контейнера
+    volumes:
+      - avatars_data:/app/uploads/avatars
     depends_on:
       db:
         condition: service_healthy
@@ -60,3 +63,4 @@ services:
 
 volumes:
   db_data:
+  avatars_data:

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import type { Metadata } from "next";
 
+import Avatar from "@/components/Avatar";
 import SiteHeader from "@/components/SiteHeader";
 import StaffPanel from "@/components/StaffPanel";
 import SubscribeButton from "@/components/SubscribeButton";
@@ -112,7 +113,10 @@ export default async function PublicProfilePage({
     <>
       <SiteHeader />
       <main>
-        <h1>{name}</h1>
+        <h1 style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
+          <Avatar url={profile.avatar_url} name={name} size="large" />
+          {name}
+        </h1>
 
         {profile.badges.length > 0 ? (
           <p>

@@ -36,6 +36,9 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # аватарки в томе: переживают деплои
+    volumes:
+      - avatars_data:/app/uploads/avatars
     depends_on:
       db:
         condition: service_healthy
@@ -76,5 +79,6 @@ services:
 
 volumes:
   db_data:
+  avatars_data:
   caddy_data:
   caddy_config:

@@ -29,6 +29,7 @@ class StorySourceOut(BaseModel):
 class AuthorOut(BaseModel):
     id: str
     display_name: str
+    avatar_url: str | None = None
 
 
 class StoryDetailOut(BaseModel):

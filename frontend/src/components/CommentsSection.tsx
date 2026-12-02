@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 
+import Avatar from "./Avatar";
 import { apiFetch } from "@/lib/api";
 
 interface CommentItem {
@@ -10,6 +11,7 @@ interface CommentItem {
   parent_id: string | null;
   user_id: string;
   display_name: string;
+  avatar_url: string | null;
   text: string | null;
   is_deleted: boolean;
   created_at: string;
@@ -94,7 +96,8 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
       key={c.id}
       style={isReply ? { marginLeft: "1.5rem", borderLeft: "2px solid var(--divider)", paddingLeft: "0.75rem" } : undefined}
     >
-      <p style={{ marginBottom: "0.15rem" }}>
+      <p style={{ marginBottom: "0.15rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+        <Avatar url={c.avatar_url} name={c.display_name} size="medium" />
         <Link href={`/u/${c.user_id}`}>{c.display_name}</Link>{" "}
         <small style={{ color: "var(--muted)" }}>{fmtDate(c.created_at)}</small>
       </p>

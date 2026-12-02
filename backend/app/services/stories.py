@@ -240,7 +240,11 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
 
         profile = await db.get(Profile, story.created_by)
         display = (profile.display_name if profile else None) or story.woman_name
-        author = {"id": str(story.created_by), "display_name": display}
+        author = {
+            "id": str(story.created_by),
+            "display_name": display,
+            "avatar_url": (profile.avatar_url if profile else None),
+        }
 
     return {
         "slug": story.slug,
