@@ -193,7 +193,8 @@ export default function ProfilePage() {
           </button>
         ) : null}
         <small style={{ color: "var(--muted)", display: "block" }}>
-          jpg, png или webp до 5 МБ — станет аккуратным кружком
+          jpg, png или webp до 5 МБ. фото видно всем — не нарушайте{" "}
+          <Link href="/legal/community-rules">правила</Link>
         </small>
       </p>
 
