@@ -31,3 +31,4 @@ dist/
 
 # локальные записи с ключами и реквизитами
 .secrets-notes.txt
+backend/.test-uploads/
