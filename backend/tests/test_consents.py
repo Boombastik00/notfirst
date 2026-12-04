@@ -49,7 +49,8 @@ async def test_terms_and_pd_consents_recorded(api_client, db_session, fake_googl
     assert {"terms", "pd_processing"} <= kinds
 
 
-async def test_under18_requires_parent_consent(api_client, db_session, fake_google):
+async def test_under18_rejected_platform_18plus(api_client, db_session, fake_google):
+    # платформа с 18 лет: категория до 18 не принимается вовсе
     await _login(api_client, fake_google, "sub-cons-3", "cons3@example.com")
     under18 = (
         await db_session.execute(
@@ -59,15 +60,12 @@ async def test_under18_requires_parent_consent(api_client, db_session, fake_goog
         )
     ).scalar_one()
 
-    resp = await api_client.post("/api/v1/onboarding", json={"age_tag_id": under18})
-    assert resp.status_code == 400
-    assert "законного представителя" in resp.json()["detail"]
-
     resp = await api_client.post(
         "/api/v1/onboarding", json={"age_tag_id": under18, "parent_confirmed": True}
     )
-    assert resp.status_code == 204
-    assert "parental" in await _consent_kinds(db_session, "sub-cons-3")
+    assert resp.status_code == 400
+    assert "18" in resp.json()["detail"]
+    assert "parental" not in await _consent_kinds(db_session, "sub-cons-3")
 
 
 async def test_submit_requires_publication_consent(api_client, fake_google):

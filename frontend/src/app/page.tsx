@@ -135,7 +135,7 @@ export default async function HomePage() {
               <Link href="/catalog">перейти в каталог историй</Link>
             </p>
             <p>
-              <Link href="/login">войти, чтобы получать персональные подборки</Link>
+              <Link href="/register">зарегистрироваться, чтобы получать персональные подборки</Link>
             </p>
           </nav>
         )}

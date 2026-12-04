@@ -47,6 +47,8 @@ class AuthIdentity(Base):
     provider: Mapped[str] = mapped_column(sa.String(50))
     provider_sub: Mapped[str] = mapped_column(sa.String(255))
     email: Mapped[str] = mapped_column(sa.String(320))
+    # хэш пароля argon2: только для записей с собственным входом (provider='local')
+    password_hash: Mapped[str | None] = mapped_column(sa.String(255))
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now()
     )

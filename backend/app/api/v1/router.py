@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     health,
     notifications,
     onboarding,
+    password_auth,
     profile,
     profiles,
     stories,
@@ -23,6 +24,8 @@ api_router.include_router(tags.router)
 # аватарки: раздача статики и загрузка
 api_router.include_router(avatars.router)
 api_router.include_router(auth.router)
+# собственный вход по почте и паролю
+api_router.include_router(password_auth.router)
 api_router.include_router(onboarding.router)
 api_router.include_router(profile.router)
 # discovery должен стоять раньше stories: иначе /stories/daily съестся как slug

@@ -4,6 +4,7 @@ const LINKS = [
   { href: "/legal/terms", label: "пользовательское соглашение" },
   { href: "/legal/privacy", label: "обработка данных" },
   { href: "/legal/community-rules", label: "правила сообщества" },
+  { href: "/legal/recommendations", label: "рекомендательные технологии" },
   { href: "/legal/cookies", label: "cookies" },
   { href: "/legal/content-license", label: "лицензия на истории" },
   { href: "/legal/moderation", label: "модерация" },
@@ -23,7 +24,10 @@ export default function SiteFooter() {
           ))}
         </ul>
       </nav>
-      <p>12+ · «не первая», открытый волонтёрский проект</p>
+      <p>
+        <Link href="/legal/recommendations">на информационном ресурсе применяются рекомендательные технологии</Link>
+      </p>
+      <p>18+ · «не первая», открытый волонтёрский проект</p>
     </footer>
   );
 }

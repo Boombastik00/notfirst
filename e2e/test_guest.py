@@ -12,7 +12,7 @@ def test_homepage(guest_page):
     # строка поиска
     assert page.locator("input#global-search").count() == 1
     # подвал с возрастной маркировкой
-    assert "12+" in page.locator("footer").inner_text()
+    assert "18+" in page.locator("footer").inner_text()
 
 
 def test_search_stories_and_accounts(guest_page):

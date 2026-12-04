@@ -99,14 +99,16 @@ async def me(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> UserOut:
     # данные теперь разложены по трём таблицам: аккаунт, способ входа, профиль
-    identity = (
+    identities = (
         await db.execute(
-            select(AuthIdentity).where(
-                AuthIdentity.user_id == user.id,
-                AuthIdentity.provider == auth_service.GOOGLE_PROVIDER,
-            )
+            select(AuthIdentity).where(AuthIdentity.user_id == user.id)
         )
-    ).scalar_one_or_none()
+    ).scalars().all()
+    # любая запись о способе входа: google или собственная регистрация по почте
+    identity = next(
+        (i for i in identities if i.provider == auth_service.GOOGLE_PROVIDER),
+        identities[0] if identities else None,
+    )
     profile = await db.get(UserProfile, user.id)
 
     # свежие события для колокольчика в шапке

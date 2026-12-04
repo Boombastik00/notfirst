@@ -92,17 +92,13 @@ async def save_onboarding(db: AsyncSession, user: User, payload) -> None:
         await _validate_tag_field(db, "profession_tag_id", payload.profession_tag_id)
         await _validate_tag_field(db, "current_field_tag_id", payload.current_field_tag_id)
 
-        # категория до 18 включает младше 14, согласие представителя спрашиваем на всём диапазоне
+        # платформа для взрослых: категории до 18 не принимаются
         age_tag = await _load_tag(db, payload.age_tag_id)
         if age_tag is not None and age_tag.slug == "under-18":
-            if not payload.parent_confirmed:
-                raise HTTPException(
-                    status_code=400,
-                    detail="для аккаунтов младше 18 нужно согласие законного представителя",
-                )
-            from app.services import consents as consents_service
-
-            await consents_service.record(db, user.id, consents_service.KIND_PARENTAL)
+            raise HTTPException(
+                status_code=400,
+                detail="регистрация на платформе доступна с 18 лет",
+            )
 
         profile.age_tag_id = payload.age_tag_id
         profile.country_tag_id = payload.country_tag_id

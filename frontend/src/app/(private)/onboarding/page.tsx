@@ -24,7 +24,6 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(0);
 
   const [ageId, setAgeId] = useState<number | null>(null);
-  const [parentAgreed, setParentAgreed] = useState(false);
   const [countryId, setCountryId] = useState<number | null>(null);
   const [professionId, setProfessionId] = useState<number | null>(null);
   const [interests, setInterests] = useState<number[]>([]);
@@ -55,7 +54,6 @@ export default function OnboardingPage() {
                 country_tag_id: countryId,
                 profession_tag_id: professionId,
                 interest_tag_ids: interests,
-                parent_confirmed: parentAgreed,
               },
         ),
       });
@@ -91,9 +89,7 @@ export default function OnboardingPage() {
   }
 
   const isLast = step === STEPS.length - 1;
-  const ageSelected = data.options.age_categories.find((t) => t.id === ageId);
-  const needParent = ageSelected?.slug === "under-18";
-  const canNext = step !== 0 || (ageId !== null && (!needParent || parentAgreed));
+  const canNext = step !== 0 || ageId !== null;
 
   return (
     <main>
@@ -110,30 +106,19 @@ export default function OnboardingPage() {
 
         {step === 0 ? (
           <>
-            {data.options.age_categories.map((tag) => (
-              <label key={tag.id} style={{ display: "block" }}>
-                <input
-                  type="radio"
-                  name="age"
-                  checked={ageId === tag.id}
-                  onChange={() => setAgeId(tag.id)}
-                />{" "}
-                {tag.name_ru}
-              </label>
-            ))}
-            {data.options.age_categories.find((t) => t.id === ageId)?.slug === "under-18" ? (
-              <p>
-                <label style={{ display: "block", border: "1px dashed var(--border)", padding: "0.5rem" }}>
+            {data.options.age_categories
+              .filter((tag) => tag.slug !== "under-18")
+              .map((tag) => (
+                <label key={tag.id} style={{ display: "block" }}>
                   <input
-                    type="checkbox"
-                    checked={parentAgreed}
-                    onChange={(e) => setParentAgreed(e.target.checked)}
+                    type="radio"
+                    name="age"
+                    checked={ageId === tag.id}
+                    onChange={() => setAgeId(tag.id)}
                   />{" "}
-                  мой законный представитель (родитель или опекун) знает о моей
-                  регистрации и согласен на обработку моих персональных данных
+                  {tag.name_ru}
                 </label>
-              </p>
-            ) : null}
+              ))}
           </>
         ) : null}
 
