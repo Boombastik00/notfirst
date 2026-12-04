@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import MyStories from "@/components/MyStories";
 import MyThanks from "@/components/MyThanks";
+import PasswordSection from "@/components/PasswordSection";
 import SearchSelect from "@/components/SearchSelect";
 import Avatar from "@/components/Avatar";
 import { apiFetch, type MeInfo, type OnboardingInfo, type ProfileInfo, type TagInfo } from "@/lib/api";
@@ -225,6 +226,8 @@ export default function ProfilePage() {
         </p>
       ) : null}
       <p>email: {profile.email}</p>
+
+      <PasswordSection />
 
       <label style={{ display: "block" }}>
         имя:{" "}
