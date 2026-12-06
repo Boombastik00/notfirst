@@ -58,6 +58,7 @@ async def submit_official(
     country_tag_id: int | None = None,
     age_tag_id: int | None = None,
     story_request_id: str | None = None,
+    photo_urls: list[str] | None = None,
 ) -> Story:
     title = title.strip()
     text = text.strip()
@@ -126,5 +127,11 @@ async def submit_official(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="некорректная заявка") from exc
         await story_requests_service.link_draft(db, story, parsed)
+
+    # фотографии истории: до трёх, показываются после текста
+    if photo_urls:
+        from app.services import story_photos as story_photos_service
+
+        await story_photos_service.add_story_photos(db, story.id, photo_urls)
 
     return story

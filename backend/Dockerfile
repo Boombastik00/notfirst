@@ -15,8 +15,8 @@ COPY alembic ./alembic
 COPY alembic.ini ./alembic.ini
 
 RUN useradd --create-home appuser
-# папка аватарок: принадлежит appuser, том наследует права при первом монтировании
-RUN mkdir -p /app/uploads/avatars && chown -R appuser:appuser /app/uploads
+# папки аватарок и фото: принадлежат appuser, тома наследуют права при первом монтировании
+RUN mkdir -p /app/uploads/avatars /app/uploads/photos && chown -R appuser:appuser /app/uploads
 USER appuser
 
 EXPOSE 8000

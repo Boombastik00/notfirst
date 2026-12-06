@@ -73,6 +73,6 @@ async def test_submit_requires_publication_consent(api_client, fake_google):
     body = {
         "text": "достаточно длинный текст для проверки согласия на публикацию истории",
     }
-    resp = await api_client.post("/api/v1/stories/submit", json=body)
+    resp = await api_client.post("/api/v1/stories/submit", data=body)
     assert resp.status_code == 400
     assert "распространение" in resp.json()["detail"]

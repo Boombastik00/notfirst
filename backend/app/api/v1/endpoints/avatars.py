@@ -70,3 +70,15 @@ async def get_avatar(name: str) -> FileResponse | Response:
         return Response(status_code=404)
     # аватарки публичны: имена непредсказуемы, перебора нет
     return FileResponse(target, media_type="image/jpeg")
+
+
+@router.get("/uploads/photos/{name}", response_model=None)
+async def get_photo(name: str) -> FileResponse | Response:
+    # раздача фото комментариев и историй, имя из безопасного алфавита
+    if not all(c.isalnum() or c in "-._" for c in name):
+        return Response(status_code=404)
+    photo_dir = Path(get_settings().avatar_dir).parent / "photos"
+    target = photo_dir / name
+    if photo_dir not in target.parents or not target.is_file():
+        return Response(status_code=404)
+    return FileResponse(target, media_type="image/jpeg")

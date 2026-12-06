@@ -26,7 +26,7 @@ async def test_my_stories_full_cycle(api_client, db_session, fake_google):
     # отправляем историю (останется на модерации)
     submit = await api_client.post(
         "/api/v1/stories/submit",
-        json={
+        data={
             "text": "я решилась сменить профессию после тридцати и хочу рассказать как справлялась со страхом "
             "потому что мне самой не хватало таких историй когда я начинала",
             "consent_publication": True,

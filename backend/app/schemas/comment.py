@@ -17,6 +17,7 @@ class CommentOut(BaseModel):
     display_name: str
     avatar_url: str | None = None
     text: str | None = None
+    photo_url: str | None = None
     is_deleted: bool
     created_at: datetime
 

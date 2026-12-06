@@ -13,6 +13,7 @@ interface CommentItem {
   display_name: string;
   avatar_url: string | null;
   text: string | null;
+  photo_url: string | null;
   is_deleted: boolean;
   created_at: string;
 }
@@ -35,6 +36,9 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
   const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  // фото к новому комментарию и лайтбокс для полноразмерного просмотра
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [lightbox, setLightbox] = useState<string | null>(null);
 
   const load = async () => {
     try {
@@ -53,18 +57,24 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  const send = async (body: string, parentId: string | null) => {
+  const send = async (body: string, parentId: string | null, file: File | null) => {
     setSending(true);
     setError(null);
     try {
+      // фото идёт multipart-ом: json-тело не умеет файлы
+      const form = new FormData();
+      form.append("text", body);
+      if (parentId) form.append("parent_id", parentId);
+      if (file) form.append("photo", file);
       await apiFetch(`/api/v1/stories/${slug}/comments`, {
         method: "POST",
-        body: JSON.stringify({ text: body, parent_id: parentId }),
+        body: form,
       });
       setText("");
       setReplyTo(null);
       setReplyText("");
       setAgree(false);
+      setPhoto(null);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "не получилось отправить");
@@ -106,6 +116,19 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
       ) : (
         <>
           <p style={{ whiteSpace: "pre-wrap", marginTop: 0, marginBottom: "0.3rem" }}>{c.text}</p>
+          {c.photo_url ? (
+            <p style={{ marginTop: 0, marginBottom: "0.3rem" }}>
+              <button
+                type="button"
+                onClick={() => setLightbox(c.photo_url!)}
+                aria-label="открыть фотографию"
+                style={{ padding: 0, border: "1px solid var(--border)", lineHeight: 0 }}
+              >
+                {/* превью маленькое, клик открывает побольше */}
+                <img src={c.photo_url} alt="фото из комментария" style={{ display: "block", maxHeight: "10rem" }} />
+              </button>
+            </p>
+          ) : null}
           <p style={{ marginTop: 0 }}>
             {canComment ? (
               <button
@@ -131,7 +154,7 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (replyText.trim()) void send(replyText, c.id);
+                if (replyText.trim()) void send(replyText, c.id, null);
               }}
             >
               <textarea
@@ -182,7 +205,7 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (text.trim()) void send(text, null);
+            if (text.trim() || photo) void send(text, null, photo);
           }}
         >
           <textarea
@@ -193,6 +216,24 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
             placeholder="поддержать авторку или поделиться чем отозвалась история"
             style={{ width: "100%" }}
           />
+          <p>
+            <label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              />{" "}
+              {photo ? `фото прикреплено: ${photo.name}` : "прикрепить фото (jpg, png, webp, до 5 МБ)"}
+            </label>
+            {photo ? (
+              <>
+                {" "}
+                <button type="button" onClick={() => setPhoto(null)}>
+                  убрать фото
+                </button>
+              </>
+            ) : null}
+          </p>
           <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
             правила коротко: без оскорблений и травли, без непрошеных советов и оценок, без
             личных данных и ссылок на соцсети. модераторки могут удалять комментарии на месте
@@ -208,7 +249,7 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
             </label>
           </p>
           <p>
-            <button type="submit" disabled={sending || !agree || !text.trim()}>
+            <button type="submit" disabled={sending || !agree || (!text.trim() && !photo)}>
               {sending ? "отправляем…" : "отправить комментарий"}
             </button>
           </p>
@@ -218,6 +259,30 @@ export default function CommentsSection({ slug, canComment, userId, role }: Prop
           <Link href="/login">войдите</Link>, чтобы поддержать авторку комментарием
         </p>
       )}
+
+      {lightbox ? (
+        <div
+          role="dialog"
+          aria-label="фотография"
+          onClick={() => setLightbox(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.8)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            cursor: "pointer",
+          }}
+        >
+          <img
+            src={lightbox}
+            alt="фотография"
+            style={{ maxHeight: "90vh", maxWidth: "90vw" }}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }

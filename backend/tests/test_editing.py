@@ -47,10 +47,10 @@ async def test_editing_chain_and_permissions(api_client, db_session, fake_google
     author_id = await _user_id(db_session, "sub-ed-1")
     resp = await api_client.post(
         "/api/v1/stories/official",
-        json={
+        data={
             "title": "редактируемая история",
             "text": TEXT,
-            "sources": [{"title": "ист", "url": "https://example.com/e"}],
+            "sources": '[{"title": "ист", "url": "https://example.com/e"}]',
         },
     )
     assert resp.status_code == 202
@@ -127,10 +127,10 @@ async def test_editing_permissions(api_client, db_session, fake_google):
     await _set_role(db_session, "sub-ed-4", "editor")
     resp = await api_client.post(
         "/api/v1/stories/official",
-        json={
+        data={
             "title": "для прав доступа",
             "text": TEXT,
-            "sources": [{"title": "ист", "url": "https://example.com/p"}],
+            "sources": '[{"title": "ист", "url": "https://example.com/p"}]',
         },
     )
     story_id = resp.json()["slug"]

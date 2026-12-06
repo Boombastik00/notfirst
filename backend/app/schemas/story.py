@@ -51,6 +51,8 @@ class StoryDetailOut(BaseModel):
     idea_author: AuthorOut | None = None
     # редакторка: если текст правил кто-то кроме авторки
     editor: AuthorOut | None = None
+    # фотографии истории: до трёх, показываются после текста
+    photos: list[str] = []
 
 
 class StoryListOut(BaseModel):

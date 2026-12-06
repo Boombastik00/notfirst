@@ -22,6 +22,8 @@ class Comment(Base):
         sa.ForeignKey("comments.id", ondelete="CASCADE"), nullable=True
     )
     text: Mapped[str] = mapped_column(sa.String(2000))
+    # маленькое фото к комментарию (необязательно)
+    photo_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
     is_deleted: Mapped[bool] = mapped_column(
         default=False, server_default=sa.text("false")
     )

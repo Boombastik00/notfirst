@@ -30,6 +30,10 @@ services:
       ADMIN_GOOGLE_SUBS: ${ADMIN_GOOGLE_SUBS:-}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    # аватарки и фото живут в томах: переживают пересоздание контейнера
+    volumes:
+      - avatars_data:/app/uploads/avatars
+      - photos_data:/app/uploads/photos
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -70,4 +74,6 @@ services:
 volumes:
   db_data:
   caddy_data:
+  avatars_data:
+  photos_data:
   caddy_config:

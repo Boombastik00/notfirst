@@ -25,7 +25,7 @@ async def _user_id(db_session, sub):
 async def _submit_story(api_client):
     resp = await api_client.post(
         "/api/v1/stories/submit",
-        json={
+        data={
             "text": "я долго сомневалась стоит ли рассказывать но всё же решилась "
             "потому что мне самой не хватало таких исторей когда я начинала",
             "consent_publication": True,

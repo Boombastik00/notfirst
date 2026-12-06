@@ -118,7 +118,7 @@ async def test_submit_and_moderation_publish(api_client, db_session, fake_google
 
     resp = await api_client.post(
         "/api/v1/stories/submit",
-        json={
+        data={
             "text": "я смогла перейти в разработку после тридцати и хочу рассказать как это было "
             "потому что мне самой не хватало таких историй когда я начинала",
             "title": "мой путь",
@@ -178,7 +178,7 @@ async def test_submit_rejection_sets_notice(api_client, db_session, fake_google)
 
     resp = await api_client.post(
         "/api/v1/stories/submit",
-        json={
+        data={
             "text": "коротко о моей победе над страхом публичных выступлений на конференции",
             "consent_publication": True,
         },
@@ -227,12 +227,12 @@ async def test_submit_rejection_sets_notice(api_client, db_session, fake_google)
 async def test_submit_validates_text_and_tags(api_client, fake_google):
     await _login(api_client, fake_google, "sub-disc-6", "disc6@example.com")
 
-    too_short = await api_client.post("/api/v1/stories/submit", json={"text": "мало"})
+    too_short = await api_client.post("/api/v1/stories/submit", data={"text": "мало"})
     assert too_short.status_code == 400
 
     resp = await api_client.post(
         "/api/v1/stories/submit",
-        json={
+        data={
             "text": "достаточно длинный текст истории чтобы пройти проверку длины",
             "profession_tag_ids": [999999],
             "consent_publication": True,

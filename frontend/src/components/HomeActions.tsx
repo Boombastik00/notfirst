@@ -46,6 +46,8 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
   const [storyTitle, setStoryTitle] = useState("");
   const [storyText, setStoryText] = useState("");
   const [publishConsent, setPublishConsent] = useState(false);
+  // до трёх фотографий к истории
+  const [storyPhotos, setStoryPhotos] = useState<File[]>([]);
 
   function reset() {
     setMode(null);
@@ -64,6 +66,7 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
     setStoryTitle("");
     setStoryText("");
     setPublishConsent(false);
+    setStoryPhotos([]);
   }
 
   async function fetchRecommendation(
@@ -121,16 +124,18 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
   async function submitSuccessStory() {
     setError(null);
     try {
+      // фото идут multipart-ом вместе с текстом
+      const form = new FormData();
+      form.append("text", storyText);
+      form.append("title", storyTitle || "");
+      if (profession) form.append("profession_tag_ids", String(profession));
+      if (field) form.append("field_tag_ids", String(field));
+      for (const o of obstacles) form.append("obstacle_tag_ids", String(o));
+      form.append("consent_publication", String(publishConsent));
+      for (const photo of storyPhotos) form.append("photos", photo);
       await apiFetch("/api/v1/stories/submit", {
         method: "POST",
-        body: JSON.stringify({
-          text: storyText,
-          title: storyTitle || null,
-          profession_tag_ids: profession ? [profession] : [],
-          field_tag_ids: field ? [field] : [],
-          obstacle_tag_ids: obstacles,
-          consent_publication: publishConsent,
-        }),
+        body: form,
       });
       reset();
       setToast("спасибо, что поделились! вы огромная молодец — модераторки проверят вашу историю как можно скорее");
@@ -420,6 +425,40 @@ export default function HomeActions({ options, favoriteSlugs }: Props) {
             />
           </label>
           {error ? <p>{error}</p> : null}
+          <label style={{ display: "block", marginBottom: "0.5rem" }}>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => {
+                const picked = Array.from(e.target.files ?? []);
+                // не больше трёх фото на историю
+                setStoryPhotos((prev) => [...prev, ...picked].slice(0, 3));
+                e.target.value = "";
+              }}
+            />{" "}
+            <small style={{ color: "var(--muted)" }}>
+              фото к истории (до трёх, jpg/png/webp, до 5 МБ) — появятся после текста
+            </small>
+            {storyPhotos.length > 0 ? (
+              <span>
+                {" "}
+                {storyPhotos.map((f, i) => (
+                  <span key={`${f.name}-${i}`} style={{ whiteSpace: "nowrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => setStoryPhotos((prev) => prev.filter((_, j) => j !== i))}
+                      aria-label={`убрать фото ${f.name}`}
+                      title="убрать фото"
+                    >
+                      ×
+                    </button>
+                    {f.name}
+                  </span>
+                ))}
+              </span>
+            ) : null}
+          </label>
           <label style={{ display: "block", marginBottom: "0.5rem" }}>
             <input
               type="checkbox"

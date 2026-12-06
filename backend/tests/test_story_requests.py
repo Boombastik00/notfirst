@@ -63,12 +63,12 @@ async def test_story_request_flow(api_client, db_session, fake_google):
     # пишет официальную историю по заявке
     resp = await api_client.post(
         "/api/v1/stories/official",
-        json={
+        data={
             "title": "по заявке читательницы",
             "text": "длинный текст официальной истории который проходит порог в двести символов "
             "потому что иначе валидация не пропустит форму и весь сценарий заявок "
             "не сможет дойти до конца что было бы очень обидно после всей работы",
-            "sources": [{"title": "источник", "url": "https://example.com/s"}],
+            "sources": '[{"title": "источник", "url": "https://example.com/s"}]',
             "story_request_id": request_id,
         },
     )

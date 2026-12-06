@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import CommentsSection from "@/components/CommentsSection";
+import StoryPhotos from "@/components/StoryPhotos";
 import Avatar from "@/components/Avatar";
 import FavoriteButton from "@/components/FavoriteButton";
 import ThankButton from "@/components/ThankButton";
@@ -42,6 +43,8 @@ interface StoryDetail {
   age: string | null;
   tags: { name: string; group: string }[];
   sources: { title: string; url: string | null; source_type: string }[];
+  photos: string[];
+  id: string;
   author: { id: string; display_name: string; avatar_url: string | null } | null;
   idea_author: { id: string; display_name: string; avatar_url: string | null } | null;
   editor: { id: string; display_name: string; avatar_url: string | null } | null;
@@ -149,6 +152,14 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
           {story.full_text.split(/\n{2,}/).map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}
+
+          {/* фотографии истории: сразу после текста, до комментариев */}
+          <StoryPhotos
+            slug={story.slug}
+            storyId={story.id}
+            photos={story.photos}
+            isStaff={viewer.role !== null && ["admin", "moderator"].includes(viewer.role)}
+          />
 
           {story.tags.length > 0 ? (
             <section>

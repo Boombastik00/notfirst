@@ -35,10 +35,10 @@ async def test_public_profile_and_stories(api_client, db_session, fake_google):
     await _login(api_client, fake_google, "sub-bdg-1", "bdg1@example.com")
     await api_client.post(
         "/api/v1/stories/submit",
-        json={
+        data={
             "text": "я научилась просить о помощи и хочу рассказать об этом чтобы поддержать других "
             "потому что мне самой не хватало таких историй когда я начинала",
-            "consent_publication": True,
+            "consent_publication": "true",
         },
     )
     uid = await _user_id(db_session, "sub-bdg-1")
@@ -195,16 +195,13 @@ async def test_official_story_flow(api_client, db_session, fake_google):
 
     resp = await api_client.post(
         "/api/v1/stories/official",
-        json={
+        data={
             "title": "путь первой женщины-инженера",
             "text": "официальная история должна быть подробной и опираться на источники. "
             "этот текст специально длинный чтобы пройти проверку минимум в двести символов, "
             "потому что официальные истории требуют основательности в отличие от коротких "
             "пользовательских зарисовок",
-            "sources": [
-                {"title": "архивная статья", "url": "https://example.com/a"},
-                {"title": "интервью", "url": "https://example.com/b"},
-            ],
+            "sources": '[{"title": "архивная статья", "url": "https://example.com/a"}, {"title": "интервью", "url": "https://example.com/b"}]',
         },
     )
     assert resp.status_code == 202
@@ -214,13 +211,13 @@ async def test_official_story_flow(api_client, db_session, fake_google):
     # без источников не проходит
     bad = await api_client.post(
         "/api/v1/stories/official",
-        json={
+        data={
             "title": "без источников",
             "text": "текст достаточной длины для проверки валидации официальной истории которая не "
             "пройдёт потому что у неё нет ни одного источника в списке — и мы специально "
             "удлиняем этот текст сверх двухсот символов чтобы проверка дошла именно до "
             "блока источников а не срезалась на длине самой истории",
-            "sources": [],
+            "sources": '[]',
         },
     )
     assert bad.status_code == 400

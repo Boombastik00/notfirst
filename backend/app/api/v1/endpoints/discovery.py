@@ -1,6 +1,16 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,8 +25,6 @@ from app.schemas.discovery import (
     PendingStoryOut,
     RecommendationOut,
     StoryCardFull,
-    SubmitOfficialIn,
-    SubmitStoryIn,
 )
 from app.services import discovery as discovery_service
 
@@ -100,22 +108,43 @@ async def recommend(
 @limiter.limit("5/hour")
 async def submit_story(
     request: Request,
-    payload: SubmitStoryIn,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
+    text: Annotated[str, Form(max_length=15000)],
+    title: Annotated[str | None, Form(max_length=200)] = None,
+    field_tag_ids: Annotated[list[int] | None, Form()] = None,
+    profession_tag_ids: Annotated[list[int] | None, Form()] = None,
+    obstacle_tag_ids: Annotated[list[int] | None, Form()] = None,
+    consent_publication: Annotated[bool, Form()] = False,
+    photos: Annotated[list[UploadFile] | None, File()] = None,
 ):
+    from app.services import photos as photos_service
     from app.services import submissions as submissions_service
 
-    story = await submissions_service.submit_story(
-        db,
-        user,
-        text=payload.text,
-        title=payload.title,
-        field_tag_ids=payload.field_tag_ids,
-        profession_tag_ids=payload.profession_tag_ids,
-        obstacle_tag_ids=payload.obstacle_tag_ids,
-        consent_publication=payload.consent_publication,
-    )
+    # сначала валидируем фотографии: битые не пропускаем
+    photo_urls: list[str] = []
+    if photos:
+        for upload in photos:
+            if upload.filename:
+                photo_urls.append(await photos_service.save_photo(upload))
+
+    try:
+        story = await submissions_service.submit_story(
+            db,
+            user,
+            text=text,
+            title=title,
+            field_tag_ids=field_tag_ids,
+            profession_tag_ids=profession_tag_ids,
+            obstacle_tag_ids=obstacle_tag_ids,
+            consent_publication=consent_publication,
+            photo_urls=photo_urls,
+        )
+    except Exception:
+        # история не создалась: файлы не должны оставаться сиротами
+        for url in photo_urls:
+            photos_service.delete_photo_file(url)
+        raise
     await db.commit()
     return {"detail": "спасибо, история отправлена на модерацию", "slug": story.slug}
 
@@ -132,25 +161,55 @@ def _author_dep():
 @limiter.limit("10/hour")
 async def submit_official(
     request: Request,
-    payload: SubmitOfficialIn,
     user: Annotated[User, Depends(_author_dep())],
     db: Annotated[AsyncSession, Depends(get_db)],
+    title: Annotated[str, Form(max_length=200)],
+    text: Annotated[str, Form(max_length=50000)],
+    sources: Annotated[str, Form(max_length=20000)],
+    field_tag_ids: Annotated[list[int] | None, Form()] = None,
+    profession_tag_ids: Annotated[list[int] | None, Form()] = None,
+    obstacle_tag_ids: Annotated[list[int] | None, Form()] = None,
+    country_tag_id: Annotated[int | None, Form()] = None,
+    age_tag_id: Annotated[int | None, Form()] = None,
+    story_request_id: Annotated[str | None, Form(max_length=64)] = None,
+    photos: Annotated[list[UploadFile] | None, File()] = None,
 ):
-    from app.services import official_stories as official_service
+    import json
 
-    story = await official_service.submit_official(
-        db,
-        user,
-        title=payload.title,
-        text=payload.text,
-        sources=[s.model_dump() for s in payload.sources],
-        field_tag_ids=payload.field_tag_ids,
-        profession_tag_ids=payload.profession_tag_ids,
-        obstacle_tag_ids=payload.obstacle_tag_ids,
-        country_tag_id=payload.country_tag_id,
-        age_tag_id=payload.age_tag_id,
-        story_request_id=payload.story_request_id,
-    )
+    from app.services import official_stories as official_service
+    from app.services import photos as photos_service
+
+    try:
+        parsed_sources = json.loads(sources)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="некорректный список источников") from exc
+
+    # сначала валидируем фотографии: битые не пропускаем
+    photo_urls: list[str] = []
+    if photos:
+        for upload in photos:
+            if upload.filename:
+                photo_urls.append(await photos_service.save_photo(upload))
+
+    try:
+        story = await official_service.submit_official(
+            db,
+            user,
+            title=title,
+            text=text,
+            sources=parsed_sources,
+            field_tag_ids=field_tag_ids,
+            profession_tag_ids=profession_tag_ids,
+            obstacle_tag_ids=obstacle_tag_ids,
+            country_tag_id=country_tag_id,
+            age_tag_id=age_tag_id,
+            story_request_id=story_request_id,
+            photo_urls=photo_urls,
+        )
+    except Exception:
+        for url in photo_urls:
+            photos_service.delete_photo_file(url)
+        raise
     await db.commit()
     return {"detail": "спасибо, официальная история отправлена на модерацию", "slug": story.slug}
 
@@ -274,5 +333,37 @@ async def reject(
         from fastapi import HTTPException
 
         raise HTTPException(status_code=404, detail="история не найдена или уже обработана")
+    await db.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/moderation/{story_id}/photos/{position}", status_code=204)
+@limiter.limit("60/minute")
+async def remove_story_photo(
+    request: Request,
+    story_id: str,
+    position: int,
+    user: Annotated[User, Depends(_staff_dep())],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Response:
+    # модераторка может убрать фотографию истории: файлы и строка удаляются
+    from uuid import UUID as _UUID
+
+    from fastapi import HTTPException
+
+    from app.services import story_photos as story_photos_service
+
+    try:
+        parsed = _UUID(story_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="история не найдена") from exc
+
+    from app.models import Story
+
+    story = await db.get(Story, parsed)
+    if story is None:
+        raise HTTPException(status_code=404, detail="история не найдена")
+
+    await story_photos_service.remove_story_photo(db, parsed, position)
     await db.commit()
     return Response(status_code=204)

@@ -265,6 +265,11 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
                 "avatar_url": editor_profile.avatar_url,
             }
 
+    # фотографии истории: до трёх, показываются после текста
+    from app.services.story_photos import story_photo_urls
+
+    photos = await story_photo_urls(db, story.id)
+
     return {
         "slug": story.slug,
         "title": story.title,
@@ -284,4 +289,5 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
         "author": author,
         "idea_author": idea_author,
         "editor": editor,
+        "photos": photos,
     }

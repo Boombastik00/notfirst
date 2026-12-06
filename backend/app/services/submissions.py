@@ -56,6 +56,7 @@ async def submit_story(
     profession_tag_ids: list[int] | None = None,
     obstacle_tag_ids: list[int] | None = None,
     consent_publication: bool = False,
+    photo_urls: list[str] | None = None,
 ) -> Story:
     text = text.strip()
     if not consent_publication:
@@ -104,6 +105,12 @@ async def submit_story(
     await consents_service.record(
         db, user.id, consents_service.KIND_PUBLICATION, note=f"story:{story.slug}"
     )
+
+    # фотографии истории: до трёх, показываются после текста
+    if photo_urls:
+        from app.services import story_photos as story_photos_service
+
+        await story_photos_service.add_story_photos(db, story.id, photo_urls)
     return story
 
 

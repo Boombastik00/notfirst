@@ -35,6 +35,8 @@ export default function WriteForm({ withAuthorNote = false }: { withAuthorNote?:
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [sources, setSources] = useState<SourceRow[]>([{ title: "", url: "" }]);
+  // до трёх фотографий к официальной истории
+  const [photos, setPhotos] = useState<File[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -118,21 +120,28 @@ export default function WriteForm({ withAuthorNote = false }: { withAuthorNote?:
     setError(null);
     setNotice(null);
     try {
+      // официальный сабмит идёт multipart-ом: текст+теги+фото
+      const form = new FormData();
+      form.append("title", title);
+      form.append("text", text);
+      form.append(
+        "sources",
+        JSON.stringify(
+          sources
+            .filter((s) => s.title.trim() || s.url.trim())
+            .map((s) => ({ title: s.title.trim(), url: s.url.trim() || null }))
+        )
+      );
+      for (const f of fieldIds) form.append("field_tag_ids", String(f));
+      for (const p of professionIds) form.append("profession_tag_ids", String(p));
+      for (const o of obstacleIds) form.append("obstacle_tag_ids", String(o));
+      if (countryId) form.append("country_tag_id", String(countryId));
+      if (ageId) form.append("age_tag_id", String(ageId));
+      if (activeRequest?.id) form.append("story_request_id", activeRequest.id);
+      for (const photo of photos) form.append("photos", photo);
       await apiFetch("/api/v1/stories/official", {
         method: "POST",
-        body: JSON.stringify({
-          title,
-          text,
-          sources: sources
-            .filter((s) => s.title.trim() || s.url.trim())
-            .map((s) => ({ title: s.title.trim(), url: s.url.trim() || null })),
-          field_tag_ids: fieldIds,
-          profession_tag_ids: professionIds,
-          obstacle_tag_ids: obstacleIds,
-          country_tag_id: countryId,
-          age_tag_id: ageId,
-          story_request_id: activeRequest?.id ?? null,
-        }),
+        body: form,
       });
       setNotice("история отправлена на модерацию");
       setTitle("");
@@ -143,6 +152,7 @@ export default function WriteForm({ withAuthorNote = false }: { withAuthorNote?:
       setObstacleIds([]);
       setCountryId(null);
       setAgeId(null);
+      setPhotos([]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -290,6 +300,42 @@ export default function WriteForm({ withAuthorNote = false }: { withAuthorNote?:
             ))}
           </select>
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>фотографии (до трёх, необязательно)</legend>
+        <label style={{ display: "block" }}>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={(e) => {
+              const picked = Array.from(e.target.files ?? []);
+              setPhotos((prev) => [...prev, ...picked].slice(0, 3));
+              e.target.value = "";
+            }}
+          />{" "}
+          <small style={{ color: "var(--muted)" }}>
+            jpg/png/webp, до 5 МБ — появятся после текста истории
+          </small>
+        </label>
+        {photos.length > 0 ? (
+          <p>
+            {photos.map((f, i) => (
+              <span key={`${f.name}-${i}`} style={{ whiteSpace: "nowrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setPhotos((prev) => prev.filter((_, j) => j !== i))}
+                  aria-label={`убрать фото ${f.name}`}
+                  title="убрать фото"
+                >
+                  ×
+                </button>
+                {f.name}
+              </span>
+            ))}
+          </p>
+        ) : null}
       </fieldset>
 
       <fieldset>
