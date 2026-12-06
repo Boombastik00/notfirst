@@ -6,8 +6,7 @@ import ThemeToggle from "./ThemeToggle";
 import type { MeInfo } from "@/lib/api";
 
 const MODERATION_ROLES = new Set(["admin", "moderator"]);
-// окно «истории» — написание официальных историй, авторкам и создательнице
-const AUTHOR_ROLES = new Set(["admin", "editor"]);
+
 // ссылка на sqladmin видна всему стаффу, вход туда всё равно ограничен ролями
 const STAFF_ROLES = new Set(["admin", "editor", "moderator"]);
 
@@ -68,11 +67,9 @@ export default async function SiteHeader() {
                   <Link href="/moderation">модерация</Link>
                 </li>
               ) : null}
-              {AUTHOR_ROLES.has(me.role) ? (
-                <li>
-                  <Link href="/write">истории</Link>
-                </li>
-              ) : null}
+              <li>
+                <Link href="/write">истории</Link>
+              </li>
               {STAFF_ROLES.has(me.role) ? (
                 <li>
                   <a href={ADMIN_URL}>админка</a>
