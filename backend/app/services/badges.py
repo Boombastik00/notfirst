@@ -96,7 +96,19 @@ async def revoke(db: AsyncSession, actor: User, target_id: UUID, badge: str) -> 
     await db.execute(
         delete(UserBadge).where(UserBadge.user_id == target_id, UserBadge.badge == badge)
     )
-    # роль не понижаем: пусть разбирается создательница вручную
+
+    # роль понижаем, если ролевых префиксов больше не осталось
+    # (например сняли единственный author/editor → снова обычная пользовательница)
+    if target.role != UserRole.ADMIN:
+        remaining = [
+            BADGES[b]["role"]
+            for b in await badges_of(db, target_id)
+            if BADGES[b]["role"] is not None
+        ]
+        needed = max((ROLE_PRIORITY[r] for r in remaining), default=0)
+        if ROLE_PRIORITY[target.role] > needed:
+            target.role = UserRole(next(r for r, p in ROLE_PRIORITY.items() if p == needed))
+            db.add(target)
 
 
 async def ban_user(db: AsyncSession, actor: User, target_id: UUID) -> None:

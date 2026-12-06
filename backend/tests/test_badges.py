@@ -118,6 +118,11 @@ async def test_moderator_grants_and_revokes(api_client, db_session, fake_google)
     profile = (await api_client.get(f"/api/v1/u/{target_id}")).json()
     assert profile["badges"] == []
 
+    # ролевых префиксов больше нет → роль вернулась к обычной пользовательнице
+    db_session.expire_all()
+    target = await db_session.get(User, target_id)
+    assert target.role == UserRole.USER
+
 
 async def test_search_accounts(api_client, db_session, fake_google):
     await _login(api_client, fake_google, "sub-srch-1", "srch1@example.com")
