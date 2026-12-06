@@ -40,6 +40,27 @@ def test_official_story_full_cycle(authed_page):
     page.locator("p[role=status]").wait_for()
     assert "история отправлена на модерацию" in page.locator("p[role=status]").inner_text()
 
+    # 1.5 сначала редактура: правим текст и отправляем модераторше
+    page.goto("http://localhost:3000/editing")
+    edit_card = page.locator("article", has_text=title)
+    edit_card.wait_for()
+    edit_card.get_by_role("button", name="открыть для правки").click()
+    textarea = page.locator("div[role=dialog] textarea").first
+    textarea.fill(
+        "длинный текст официальной истории который проходит порог в двести символов. "
+        "мы пишем его с запасом чтобы валидация точно пропустила форму и e2e-тест "
+        "смог дойти до конца сценария не отваливаясь на проверке длины — с редакторской правкой"
+    )
+    page.locator("div[role=dialog] textarea").nth(1).fill("поправила финал")
+    page.get_by_role("button", name="сохранить правки").click()
+    page.wait_for_timeout(1000)
+    page.locator("div[role=dialog] button", has_text="закрыть").first.click()
+    page.wait_for_timeout(500)
+    card = page.locator("article", has_text=title)
+    card.get_by_role("button", name="отправить модераторше").click()
+    page.get_by_role("button", name="да, уверена — отправить").click()
+    page.wait_for_timeout(1000)
+
     # 2. находим её в очереди модерации и публикуем
     page.goto("http://localhost:3000/moderation")
     card = page.locator("article", has_text=title)

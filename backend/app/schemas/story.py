@@ -49,6 +49,8 @@ class StoryDetailOut(BaseModel):
     author: AuthorOut | None = None
     # авторка идеи: если история написана по заявке
     idea_author: AuthorOut | None = None
+    # редакторка: если текст правил кто-то кроме авторки
+    editor: AuthorOut | None = None
 
 
 class StoryListOut(BaseModel):

@@ -100,7 +100,8 @@ async def submit_official(
         full_text=text,
         story_type=StoryType.VERIFIED_BIOGRAPHY,
         verification_status=VerificationStatus.PENDING,
-        publication_status=PublicationStatus.DRAFT,
+        # сначала текст попадает к редакторке, после правок — модераторше
+        publication_status=PublicationStatus.EDITING,
         is_anonymous=False,
         country_tag_id=country_tag_id,
         age_tag_id=age_tag_id,

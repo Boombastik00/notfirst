@@ -18,11 +18,14 @@ STATUS_LABELS = {
 
 
 async def list_my_stories(db: AsyncSession, user_id) -> list[dict]:
+    # свои истории + отредактированные редакторкой: обе выводятся в профиле
+    from sqlalchemy import or_
+
     stories = (
         (
             await db.execute(
                 select(Story)
-                .where(Story.created_by == user_id)
+                .where(or_(Story.created_by == user_id, Story.edited_by == user_id))
                 .order_by(Story.created_at.desc())
             )
         )
@@ -51,6 +54,8 @@ async def list_my_stories(db: AsyncSession, user_id) -> list[dict]:
             "created_at": s.created_at,
             "country": names.get(s.country_tag_id),
             "profession": _join_names(professions.get(s.id)),
+            # пометка для редакторки: история отредактирована ею
+            "edited_by_me": s.edited_by == user_id and s.created_by != user_id,
         }
         for s in stories
     ]

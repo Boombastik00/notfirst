@@ -22,6 +22,9 @@ interface PendingStory {
   obstacle_tag_ids: number[];
   country_tag_id: number | null;
   age_tag_id: number | null;
+  // правка редакторки: заметка что именно изменили
+  editor_note: string | null;
+  edited_by: string | null;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -167,6 +170,11 @@ export default function ModerationPanel() {
               {new Date(s.created_at).toLocaleString("ru-RU")} ·{" "}
               {TYPE_LABELS[s.story_type] ?? s.story_type}
             </p>
+            {s.editor_note ? (
+              <p role="note" style={{ border: "1px dashed var(--border)", padding: "0.5rem" }}>
+                <b>от редакторки:</b> {s.editor_note}
+              </p>
+            ) : null}
             {s.text.split(/\n{2,}/).map((p, i) => (
               <p key={i}>{p}</p>
             ))}

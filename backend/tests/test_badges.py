@@ -227,21 +227,47 @@ async def test_official_story_flow(api_client, db_session, fake_google):
     # авторка видит свою pending-страницу
     assert (await api_client.get(f"/api/v1/stories/{slug}")).status_code == 200
 
+    # история пришла сначала к редакторке
+    editing = (await api_client.get("/api/v1/editing/pending")).json()
+    edit_entry = next(e for e in editing if e["slug"] == slug)
+
+    # редакторка правит текст и оставляет заметку
+    assert (
+        await api_client.put(
+            f"/api/v1/editing/{edit_entry['id']}/text",
+            json={
+                "text": "официальная история должна быть подробной и опираться на источники. "
+                "этот текст специально длинный чтобы пройти проверку минимум в двести символов, "
+                "потому что официальные истории требуют основательности в отличие от коротких "
+                "пользовательских зарисовок — и редакторка чуть поправила пунктуацию",
+                "note": "исправила пунктуацию и добавила финальную фразу",
+            },
+        )
+    ).status_code == 204
+
+    # и отправляет модераторше
+    assert (
+        await api_client.post(f"/api/v1/editing/{edit_entry['id']}/send")
+    ).status_code == 204
+
     # модераторша публикует
     await _set_role(db_session, "sub-bdg-7", UserRole.MODERATOR)
     pending = (await api_client.get("/api/v1/moderation/pending")).json()
     entry = next(p for p in pending if p["slug"] == slug)
     assert entry["story_type"] == "verified_biography"
     assert len(entry["sources"]) == 2
+    # заметка редакторки дошла до модераторши
+    assert entry["editor_note"] == "исправила пунктуацию и добавила финальную фразу"
 
     assert (
         await api_client.post(f"/api/v1/moderation/{entry['id']}/publish")
     ).status_code == 204
 
-    # в каталоге, с подписью авторки
+    # в каталоге, с подписью авторки (редакторки тут нет: она же авторка)
     detail = (await api_client.get(f"/api/v1/stories/{slug}")).json()
     assert detail["story_type"] == "verified_biography"
     assert detail["author"]["id"] == str(author_id)
+    assert detail["editor"] is None
     assert len(detail["sources"]) == 2
 
     # в публичных историях профиля

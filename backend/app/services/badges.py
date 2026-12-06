@@ -11,6 +11,7 @@ from app.models.enums import UserRole
 BADGES = {
     "creator": {"label": "создательница", "role": UserRole.ADMIN},
     "moderator": {"label": "модераторша", "role": UserRole.MODERATOR},
+    "editor": {"label": "редакторка", "role": UserRole.EDITOR},
     "author": {"label": "авторка", "role": UserRole.EDITOR},
     "developer": {"label": "разработчица", "role": None},
     "designer": {"label": "дизайнерка", "role": None},
@@ -19,7 +20,7 @@ BADGES = {
 # кто какие бейджи может выдавать
 GRANTABLE_BY = {
     UserRole.ADMIN: set(BADGES),
-    UserRole.MODERATOR: {"moderator", "author", "developer", "designer"},
+    UserRole.MODERATOR: {"moderator", "editor", "author", "developer", "designer"},
     UserRole.EDITOR: set(),
     UserRole.USER: set(),
 }

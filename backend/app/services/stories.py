@@ -252,6 +252,19 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
 
     idea_author = await idea_author_of(db, story.id)
 
+    # редакторка: если текст правил кто-то кроме авторки
+    editor = None
+    if story.edited_by is not None and story.edited_by != story.created_by:
+        from app.models import UserProfile as Profile2
+
+        editor_profile = await db.get(Profile2, story.edited_by)
+        if editor_profile is not None:
+            editor = {
+                "id": str(story.edited_by),
+                "display_name": editor_profile.display_name or "редакторка",
+                "avatar_url": editor_profile.avatar_url,
+            }
+
     return {
         "slug": story.slug,
         "title": story.title,
@@ -270,4 +283,5 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
         ],
         "author": author,
         "idea_author": idea_author,
+        "editor": editor,
     }

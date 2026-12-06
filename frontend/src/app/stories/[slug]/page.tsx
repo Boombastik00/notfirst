@@ -44,6 +44,7 @@ interface StoryDetail {
   sources: { title: string; url: string | null; source_type: string }[];
   author: { id: string; display_name: string; avatar_url: string | null } | null;
   idea_author: { id: string; display_name: string; avatar_url: string | null } | null;
+  editor: { id: string; display_name: string; avatar_url: string | null } | null;
 }
 
 async function loadStory(slug: string): Promise<StoryDetail | null> {
@@ -164,10 +165,17 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
         />
 
         {story.author ? (
-          <p style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-            авторка истории:{" "}
+          <p style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+            <span>авторка истории:</span>
             <Avatar url={story.author.avatar_url} name={story.author.display_name} size="medium" />
             <Link href={`/u/${story.author.id}`}>{story.author.display_name}</Link>
+            {story.editor ? (
+              <>
+                <span>· под редакцией</span>
+                <Avatar url={story.editor.avatar_url} name={story.editor.display_name} size="small" />
+                <Link href={`/u/${story.editor.id}`}>{story.editor.display_name}</Link>
+              </>
+            ) : null}
           </p>
         ) : null}
 

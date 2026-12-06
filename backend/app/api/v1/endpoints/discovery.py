@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -162,6 +163,73 @@ async def get_pending(
     from app.services import submissions as submissions_service
 
     return [PendingStoryOut(**s) for s in await submissions_service.pending_stories(db)]
+
+
+def _editor_dep():
+    from app.api.deps import require_role
+    from app.models.enums import UserRole
+
+    # редактирование текста историй — редакторкам и выше
+    return require_role(UserRole.ADMIN, UserRole.EDITOR)
+
+
+@router.get("/editing/pending", response_model=list[PendingStoryOut])
+async def get_editing(
+    user: Annotated[User, Depends(_editor_dep())],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[PendingStoryOut]:
+    from app.services import submissions as submissions_service
+
+    return [PendingStoryOut(**s) for s in await submissions_service.editing_stories(db)]
+
+
+class EditorSaveIn(BaseModel):
+    text: str = Field(min_length=200, max_length=50000)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+@router.put("/editing/{story_id}/text", status_code=204)
+async def editor_save(
+    story_id: str,
+    payload: EditorSaveIn,
+    user: Annotated[User, Depends(_editor_dep())],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    from app.services import submissions as submissions_service
+
+    story = await submissions_service.get_editing_story(db, story_id)
+    if story is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="история в редактуре не найдена")
+    await submissions_service.editor_save_text(
+        db, story, editor=user, text=payload.text, note=payload.note
+    )
+    await db.commit()
+    from fastapi import Response
+
+    return Response(status_code=204)
+
+
+@router.post("/editing/{story_id}/send", status_code=204)
+async def editor_send(
+    story_id: str,
+    user: Annotated[User, Depends(_editor_dep())],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    # правки готовы: история уходит модераторше
+    from fastapi import HTTPException, Response
+
+    from app.services import submissions as submissions_service
+
+    story = await submissions_service.get_editing_story(db, story_id)
+    if story is None:
+        raise HTTPException(status_code=404, detail="история в редактуре не найдена")
+    if story.edited_by is None:
+        raise HTTPException(status_code=400, detail="сначала сохраните правки текста")
+    await submissions_service.editor_send_to_moderation(db, story)
+    await db.commit()
+    return Response(status_code=204)
 
 
 @router.post("/moderation/{story_id}/publish", status_code=204)

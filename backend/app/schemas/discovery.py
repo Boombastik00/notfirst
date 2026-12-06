@@ -98,3 +98,6 @@ class PendingStoryOut(BaseModel):
     obstacle_tag_ids: list[int] = []
     country_tag_id: int | None = None
     age_tag_id: int | None = None
+    # правки редакторки: заметка для модераторши
+    editor_note: str | None = None
+    edited_by: str | None = None

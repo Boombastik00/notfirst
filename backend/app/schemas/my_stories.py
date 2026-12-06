@@ -13,6 +13,8 @@ class MyStoryCardOut(BaseModel):
     created_at: datetime
     country: str | None = None
     profession: str | None = None
+    # пометка для редакторки: история отредактирована ею
+    edited_by_me: bool = False
 
 
 class MyStoriesOut(BaseModel):

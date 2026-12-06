@@ -13,11 +13,14 @@ interface MyStoryCard {
   created_at: string;
   country: string | null;
   profession: string | null;
+  // история отредактирована мной как редакторкой
+  edited_by_me: boolean;
 }
 
 // статусная подпись для авторки: без внутреннего жаргона
 const STATUS_LABEL: Record<string, string> = {
   "pending|draft": "на модерации",
+  "pending|editing": "на редактуре",
   "pending|published": "на модерации",
   "verified|published": "опубликована",
   "verified|draft": "готова к публикации",
@@ -109,6 +112,7 @@ export default function MyStories() {
           <p>
             {s.country ?? ""}
             {s.profession ? ` · ${s.profession}` : ""} · {statusOf(s)}
+            {s.edited_by_me ? " ✳ под моей редакцией" : ""}
           </p>
           <p>{s.short_description}</p>
         </article>

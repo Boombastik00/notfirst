@@ -22,6 +22,8 @@ class VerificationStatus(str, enum.Enum):
 
 class PublicationStatus(str, enum.Enum):
     DRAFT = "draft"
+    # текст у редакторки: категории менять нельзя, только текст
+    EDITING = "editing"
     PUBLISHED = "published"
     ARCHIVED = "archived"
 

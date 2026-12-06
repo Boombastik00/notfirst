@@ -120,11 +120,15 @@ async def _unique_slug(db: AsyncSession) -> str:
 
 
 async def pending_stories(db: AsyncSession) -> list[dict]:
+    # очередь модераторши: только дошедшее до неё, без редактируемых
     stories = (
         (
             await db.execute(
                 select(Story)
-                .where(Story.verification_status == VerificationStatus.PENDING)
+                .where(
+                    Story.verification_status == VerificationStatus.PENDING,
+                    Story.publication_status != PublicationStatus.EDITING,
+                )
                 .order_by(Story.created_at.asc())
             )
         )
@@ -178,6 +182,9 @@ async def pending_stories(db: AsyncSession) -> list[dict]:
             "obstacle_tag_ids": tags_by_story.get(s.id, {}).get("obstacles", []),
             "country_tag_id": s.country_tag_id,
             "age_tag_id": s.age_tag_id,
+            # правки редакторки: заметка для модераторши и подпись
+            "editor_note": s.editor_note,
+            "edited_by": str(s.edited_by) if s.edited_by else None,
         }
         for s in stories
     ]
@@ -323,9 +330,109 @@ async def _get_submission(db: AsyncSession, story_id: str):
     except ValueError:
         return None
     story = await db.get(Story, parsed)
-    if story is None or story.verification_status != VerificationStatus.PENDING:
+    if (
+        story is None
+        or story.verification_status != VerificationStatus.PENDING
+        or story.publication_status == PublicationStatus.EDITING
+    ):
         return None
     return story
+
+
+async def editing_stories(db: AsyncSession) -> list[dict]:
+    # очередь редакторки: черновики со статусом editing
+    stories = (
+        (
+            await db.execute(
+                select(Story)
+                .where(Story.publication_status == PublicationStatus.EDITING)
+                .order_by(Story.created_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    # источники одним запросом: у официальных сабмитов они приходят сразу
+    from app.models import StorySource
+
+    source_rows = (
+        await db.execute(
+            select(StorySource.story_id, StorySource.title, StorySource.url).where(
+                StorySource.story_id.in_([s.id for s in stories])
+            )
+        )
+    ).all()
+    sources_by_story: dict = {}
+    for story_id, title, url in source_rows:
+        sources_by_story.setdefault(story_id, []).append({"title": title, "url": url})
+
+    return [
+        {
+            "id": str(s.id),
+            "slug": s.slug,
+            "title": s.title,
+            "text": s.full_text,
+            "created_by": str(s.created_by) if s.created_by else None,
+            "created_at": s.created_at,
+            "story_type": s.story_type.value,
+            "sources": sources_by_story.get(s.id, []),
+            "field_tag_ids": [],
+            "profession_tag_ids": [],
+            "obstacle_tag_ids": [],
+            "country_tag_id": s.country_tag_id,
+            "age_tag_id": s.age_tag_id,
+            "editor_note": s.editor_note,
+            "edited_by": str(s.edited_by) if s.edited_by else None,
+        }
+        for s in stories
+    ]
+
+
+async def get_editing_story(db: AsyncSession, story_id) -> Story | None:
+    # история в редактуре: редакторка берёт любой черновик editing
+    from uuid import UUID
+
+    try:
+        parsed = UUID(str(story_id))
+    except ValueError:
+        return None
+    story = await db.get(Story, parsed)
+    if story is None or story.publication_status != PublicationStatus.EDITING:
+        return None
+    return story
+
+
+async def editor_save_text(
+    db: AsyncSession,
+    story: Story,
+    *,
+    editor: User,
+    text: str,
+    note: str | None,
+) -> None:
+    # редакторка правит только текст: категории и заголовок не её поля
+    text = (text or "").strip()
+    if len(text) < 200:
+        raise HTTPException(status_code=400, detail="история слишком короткая после правки")
+    if len(text) > 50000:
+        raise HTTPException(status_code=400, detail="история слишком длинная")
+
+    note = (note or "").strip()
+    if len(note) > 1000:
+        raise HTTPException(status_code=400, detail="заметка слишком длинная")
+
+    story.full_text = text
+    story.short_description = text[:200].rsplit(" ", 1)[0] + "…"
+    story.edited_by = editor.id
+    story.editor_note = note or None
+    db.add(story)
+
+
+async def editor_send_to_moderation(db: AsyncSession, story: Story) -> None:
+    # после правок — модераторше
+    story.publication_status = PublicationStatus.DRAFT
+    story.verification_status = VerificationStatus.PENDING
+    db.add(story)
 
 
 async def acknowledge_rejection(db: AsyncSession, user: User) -> None:
