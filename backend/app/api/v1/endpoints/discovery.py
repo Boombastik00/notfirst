@@ -148,6 +148,7 @@ async def submit_official(
         obstacle_tag_ids=payload.obstacle_tag_ids,
         country_tag_id=payload.country_tag_id,
         age_tag_id=payload.age_tag_id,
+        story_request_id=payload.story_request_id,
     )
     await db.commit()
     return {"detail": "спасибо, официальная история отправлена на модерацию", "slug": story.slug}

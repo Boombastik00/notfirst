@@ -47,6 +47,8 @@ class StoryDetailOut(BaseModel):
     tags: list[StoryTagOut] = []
     sources: list[StorySourceOut] = []
     author: AuthorOut | None = None
+    # авторка идеи: если история написана по заявке
+    idea_author: AuthorOut | None = None
 
 
 class StoryListOut(BaseModel):

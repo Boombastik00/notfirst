@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import MyRequests from "@/components/MyRequests";
 import MyStories from "@/components/MyStories";
 import MyThanks from "@/components/MyThanks";
 import PasswordSection from "@/components/PasswordSection";
@@ -303,6 +304,8 @@ export default function ProfilePage() {
       </details>
 
       <MyStories />
+
+      <MyRequests />
 
       <MyThanks />
 

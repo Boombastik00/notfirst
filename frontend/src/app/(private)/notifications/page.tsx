@@ -65,6 +65,11 @@ function describe(item: NotificationItem): { text: string; href: string | null }
         text: `новая история от авторки, на которую вы подписаны: «${p.title ?? ""}»`,
         href: p.slug ? `/stories/${p.slug}` : null,
       };
+    case "idea_published":
+      return {
+        text: `по вашей заявке опубликовали историю «${p.title ?? ""}» — спасибо за идею!`,
+        href: p.slug ? `/stories/${p.slug}` : null,
+      };
     case "comment_reply":
       return {
         text: `${p.actor_name ?? ""} ответила на ваш комментарий`,

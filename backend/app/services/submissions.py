@@ -220,6 +220,28 @@ async def publish_story(db: AsyncSession, story_id: str) -> bool:
                 notifications_service.KIND_NEW_FROM_SUBSCRIPTION,
                 {"slug": story.slug, "title": story.title},
             )
+
+    # если история написана по заявке — авторка идеи тоже радуется
+    from app.models import StoryRequest
+
+    request = (
+        await db.execute(select(StoryRequest).where(StoryRequest.story_id == story.id))
+    ).scalar_one_or_none()
+    if request is not None and request.created_by != story.created_by:
+        from app.models import UserProfile
+
+        author_profile = await db.get(UserProfile, story.created_by) if story.created_by else None
+        await notifications_service.create(
+            db,
+            request.created_by,
+            notifications_service.KIND_IDEA_PUBLISHED,
+            {
+                "slug": story.slug,
+                "title": story.title,
+                "actor_name": (author_profile.display_name if author_profile else None)
+                or "писательница",
+            },
+        )
     return True
 
 

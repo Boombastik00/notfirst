@@ -1,4 +1,5 @@
 import re
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -56,6 +57,7 @@ async def submit_official(
     obstacle_tag_ids: list[int] | None = None,
     country_tag_id: int | None = None,
     age_tag_id: int | None = None,
+    story_request_id: str | None = None,
 ) -> Story:
     title = title.strip()
     text = text.strip()
@@ -113,4 +115,15 @@ async def submit_official(
 
     for source in clean_sources:
         db.add(StorySource(story_id=story.id, **source))
+
+    # если история пишется по заявке — связываем сразу, подпись появится на странице
+    if story_request_id:
+        from app.services import story_requests as story_requests_service
+
+        try:
+            parsed = UUID(story_request_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="некорректная заявка") from exc
+        await story_requests_service.link_draft(db, story, parsed)
+
     return story

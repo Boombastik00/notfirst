@@ -12,14 +12,36 @@ interface SourceRow {
   url: string;
 }
 
+interface RequestItem {
+  id: string;
+  heroine_name: string;
+  profession: string | null;
+  age: string | null;
+  country: string | null;
+  obstacle: string | null;
+  obstacle_tag_id: number | null;
+  profession_tag_id: number | null;
+  age_tag_id: number | null;
+  country_tag_id: number | null;
+  note: string | null;
+  status: string;
+  author: { id: string; display_name: string };
+  created_at: string;
+}
+
 // окно «истории»: написание официальных исторей с обязательными источниками
-export default function WriteForm() {
+// писательницы видят сверху заявки пользовательниц и могут взять их в работу
+export default function WriteForm({ withAuthorNote = false }: { withAuthorNote?: boolean }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [sources, setSources] = useState<SourceRow[]>([{ title: "", url: "" }]);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // заявки: список и выбранная (по которой пишем)
+  const [requests, setRequests] = useState<RequestItem[] | null>(null);
+  const [showRequests, setShowRequests] = useState(false);
+  const [activeRequest, setActiveRequest] = useState<RequestItem | null>(null);
   // теги истории: словари и выбранные значения
   const [professions, setProfessions] = useState<TagInfo[]>([]);
   const [fields, setFields] = useState<TagInfo[]>([]);
@@ -59,7 +81,25 @@ export default function WriteForm() {
         setObstacles(flat);
       })
       .catch(() => setObstacles([]));
+    // заявки видны только писательницам: для остальных запрос тихо 403
+    apiFetch<RequestItem[]>("/api/v1/story-requests")
+      .then((items) => {
+        setRequests(items);
+        if (items.length > 0) setShowRequests(true);
+      })
+      .catch(() => setRequests([]));
   }, []);
+
+  function takeRequest(r: RequestItem) {
+    // подставляем данные заявки в форму: их можно править
+    setActiveRequest(r);
+    setTitle(`история: ${r.heroine_name}`);
+    setProfessionIds(r.profession_tag_id ? [r.profession_tag_id] : []);
+    setObstacleIds(r.obstacle_tag_id ? [r.obstacle_tag_id] : []);
+    setCountryId(r.country_tag_id);
+    setAgeId(r.age_tag_id);
+    setShowRequests(false);
+  }
 
   function setSource(i: number, patch: Partial<SourceRow>) {
     setSources((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
@@ -91,6 +131,7 @@ export default function WriteForm() {
           obstacle_tag_ids: obstacleIds,
           country_tag_id: countryId,
           age_tag_id: ageId,
+          story_request_id: activeRequest?.id ?? null,
         }),
       });
       setNotice("история отправлена на модерацию");
@@ -118,6 +159,65 @@ export default function WriteForm() {
         такие истории — проверенные биографии: у каждой обязателен хотя бы один источник,
         после отправки их смотрит модераторша
       </p>
+      <p>
+        <small>
+          история не должна нарушать{" "}
+          <Link href="/legal/community-rules">правила</Link>
+          {withAuthorNote
+            ? ". если ваши 3+ истории одобрят — можно получить префикс писательницы через контакты"
+            : ""}
+        </small>
+      </p>
+      <p>
+        <small>
+          нет идей по содержанию? историю можно написать по{" "}
+          <a
+            href="#formula"
+            style={{ scrollBehavior: "smooth" }}
+          >
+            формуле
+          </a>
+        </small>
+      </p>
+
+      {requests && requests.length > 0 ? (
+        <details open={showRequests} style={{ marginBottom: "1rem" }}>
+          <summary>предложения героинь от читательниц ({requests.length})</summary>
+          <ul style={{ listStyle: "none", paddingLeft: 0 }}>
+            {requests.map((r) => (
+              <li
+                key={r.id}
+                style={{ borderTop: "1px solid var(--divider)", paddingTop: "0.5rem" }}
+              >
+                <b>{r.heroine_name}</b>
+                {r.profession ? ` · ${r.profession}` : ""}
+                {r.country ? ` · ${r.country}` : ""}
+                {r.age ? ` · ${r.age}` : ""}
+                {r.obstacle ? ` · ${r.obstacle}` : ""}
+                {r.author ? ` · предложила ${r.author.display_name}` : ""}
+                {r.note ? <p style={{ margin: "0.2rem 0", color: "var(--muted)" }}>{r.note}</p> : null}
+                <button type="button" onClick={() => takeRequest(r)}>
+                  взяться за эту работу
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {activeRequest ? (
+        <p role="status" style={{ border: "1px solid var(--border)", padding: "0.5rem" }}>
+          пишете по заявке читательницы: {activeRequest.heroine_name}. при публикации
+          авторка идеи получит уведомление, данные можно менять
+          <button
+            type="button"
+            style={{ marginLeft: "0.5rem" }}
+            onClick={() => setActiveRequest(null)}
+          >
+            писать свою
+          </button>
+        </p>
+      ) : null}
 
       {notice ? <p role="status">{notice}</p> : null}
       {error ? <p>{error}</p> : null}
@@ -227,6 +327,30 @@ export default function WriteForm() {
       <button disabled={!canSubmit} onClick={submit}>
         отправить
       </button>
+
+      <details id="formula" style={{ marginTop: "1.5rem" }}>
+        <summary>формула истории — если нет идей по содержанию</summary>
+        <ol style={{ lineHeight: 1.8 }}>
+          <li>
+            <b>вопрос к читательнице</b> — начните с обращения: «тебе кажется,
+            что начинать поздно?» — вопроса, который мог бы задать кто-то из
+            наших читательниц
+          </li>
+          <li>
+            <b>знакомство с героиней</b> — ответьте на вопрос представлением:
+            «познакомься: нина, ей 52, и она только что…»
+          </li>
+          <li>
+            <b>история героини</b> — жизнь до сомнения (не обязательно её
+            собственного — достаточно факта, из-за которого читательница может
+            сомневаться, например возраста), затем путь и результат
+          </li>
+          <li>
+            <b>вывод-обращение</b> — вернитесь к читательнице: «если нина
+            смогла, то и ты не первая — и не последняя»
+          </li>
+        </ol>
+      </details>
 
       <p>
         <Link href="/">← на главную</Link>

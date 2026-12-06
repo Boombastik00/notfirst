@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     profile,
     profiles,
     stories,
+    story_requests,
     subscriptions,
     tags,
     thanks,
@@ -39,6 +40,8 @@ api_router.include_router(comments.router)
 api_router.include_router(favorites.router)
 # «спасибо» за историю: свои пути, с /stories/{slug} и /profile не конфликтуют
 api_router.include_router(thanks.router)
+# заявки на героинь официальных историй
+api_router.include_router(story_requests.router)
 api_router.include_router(subscriptions.router)
 api_router.include_router(notifications.router)
 api_router.include_router(profiles.router)

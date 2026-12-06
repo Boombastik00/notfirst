@@ -18,6 +18,8 @@ KIND_NEW_SUBSCRIBER = "new_subscriber"
 KIND_NEW_FROM_SUBSCRIPTION = "new_from_subscription"
 KIND_COMMENT_REPLY = "comment_reply"
 KIND_COMMENT_LIKED = "comment_liked"
+# история написана по заявке пользовательницы
+KIND_IDEA_PUBLISHED = "idea_published"
 
 
 async def create(db: AsyncSession, user_id: UUID, kind: str, payload: dict | None) -> None:

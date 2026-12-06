@@ -246,6 +246,12 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
             "avatar_url": (profile.avatar_url if profile else None),
         }
 
+    # авторка идеи: если история написана по заявке пользовательницы
+    idea_author = None
+    from app.services.story_requests import idea_author_of
+
+    idea_author = await idea_author_of(db, story.id)
+
     return {
         "slug": story.slug,
         "title": story.title,
@@ -263,4 +269,5 @@ async def _detail_dict(db: AsyncSession, story: Story) -> dict:
             {"title": s.title, "url": s.url, "source_type": s.source_type.value} for s in sources
         ],
         "author": author,
+        "idea_author": idea_author,
     }

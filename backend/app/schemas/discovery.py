@@ -65,6 +65,8 @@ class SubmitOfficialIn(BaseModel):
     # страна и возрастная категория героини — участвуют в подборе
     country_tag_id: int | None = None
     age_tag_id: int | None = None
+    # если история пишется по заявке пользовательницы
+    story_request_id: str | None = None
 
 
 class ModerationUpdateIn(BaseModel):
