@@ -99,8 +99,10 @@ export default async function HomePage() {
         ) : null}
 
         {viewer.isAuthed && subsFeed.length > 0 ? (
-          <section>
-            <h2>новое от подписок</h2>
+          <>
+            <hr />
+            <section>
+              <h2>новое от подписок</h2>
             {subsFeed.slice(0, 3).map((s) => (
               <article key={s.slug}>
                 <h3>
@@ -117,7 +119,8 @@ export default async function HomePage() {
             <p>
               <Link href="/subscriptions">все истории из подписок →</Link>
             </p>
-          </section>
+            </section>
+          </>
         ) : null}
 
         {viewer.isAuthed ? (
