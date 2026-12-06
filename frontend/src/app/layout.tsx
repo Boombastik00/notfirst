@@ -8,6 +8,10 @@ const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://notfirst.ru";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
+  // подтверждение права собственности в google search console
+  verification: {
+    google: "kY_t3VbJWnXbO-CvXd2LUOqvPr-fzRsQjnn5Z9Y6Op8",
+  },
   title: {
     default: "не первая — истории женщин",
     template: "%s",
