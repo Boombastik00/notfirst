@@ -22,9 +22,39 @@ KIND_COMMENT_LIKED = "comment_liked"
 KIND_IDEA_PUBLISHED = "idea_published"
 
 
+# тексты для шторок web push: короткие, без ссылок (ссылку добавит браузер)
+PUSH_TEXTS = {
+    KIND_STORY_PUBLISHED: ("твоя история опубликована", "«{title}» теперь в каталоге"),
+    KIND_STORY_REJECTED: ("история не прошла модерацию", "«{title}»"),
+    KIND_BADGE_GRANTED: ("новый префикс", "тебе выдали «{label}»"),
+    KIND_STORY_FAVORITED: ("твою историю сохранили", "«{title}»"),
+    KIND_STORY_THANKS: ("за твою историю сказали спасибо", "«{title}»"),
+    KIND_NEW_SUBSCRIBER: ("новая подписчица", "{actor_name} подписалась на тебя"),
+    KIND_NEW_FROM_SUBSCRIPTION: ("новая история от подписки", "«{title}»"),
+    KIND_COMMENT_REPLY: ("ответ на твой комментарий", "{actor_name} ответила"),
+    KIND_IDEA_PUBLISHED: ("по твоей заявке написали историю", "«{title}»"),
+}
+
+
 async def create(db: AsyncSession, user_id: UUID, kind: str, payload: dict | None) -> None:
     # событие в журнале владелицы, создаётся в общей транзакции с причиной
     db.add(Notification(user_id=user_id, kind=kind, payload=payload))
+
+    # шторка на телефоне/компьютере: приходит даже при закрытом сайте
+    # (только если пользовательница подписалась на web push)
+    texts = PUSH_TEXTS.get(kind)
+    if texts is not None:
+        title_tpl, body_tpl = texts
+        try:
+            title = title_tpl.format(**(payload or {}))
+            body = body_tpl.format(**(payload or {}))
+            slug = (payload or {}).get("slug")
+            url = f"/stories/{slug}" if slug else "/"
+            from app.services import push as push_service
+
+            await push_service.send_to_user(db, user_id, title, body, url)
+        except Exception:  # noqa: BLE001, S110 — сбой шторки не должен ломать событие
+            pass
 
 
 async def list_notifications(db: AsyncSession, user_id: UUID, limit: int = 30) -> list[dict]:

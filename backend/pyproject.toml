@@ -17,6 +17,7 @@ dependencies = [
     "slowapi>=0.1.9",
     "pillow>=13.0.0",
     "argon2-cffi>=25.1.0",
+    "pywebpush>=2.5.0",
 ]
 
 [dependency-groups]

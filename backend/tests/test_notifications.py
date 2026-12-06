@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy import select
 
-from app.models import Story
+from app.models import PushSubscription, Story
 
 pytestmark = pytest.mark.asyncio
 
@@ -245,3 +245,59 @@ async def test_favorite_creates_notification_once(api_client, db_session, fake_g
         Notification.__table__.delete().where(Notification.user_id == author_id)
     )
     await db_session.commit()
+
+
+async def test_push_subscriptions_crud(api_client, db_session, fake_google):
+    """браузер подписывается на шторки, отписывается, чужие подписки не трогает"""
+    await _login(api_client, fake_google, "sub-push-1", "push1@example.com")
+    me = (await api_client.get("/api/v1/auth/me")).json()
+    uid = me["id"]
+
+    # публичный ключ отдаётся без сессии
+    key_resp = await api_client.get("/api/v1/notifications/push/key")
+    assert key_resp.status_code == 200
+    assert "public_key" in key_resp.json()
+
+    sub_body = {
+        "endpoint": "https://push.example.com/sub/1",
+        "keys": {"p256dh": "abc", "auth": "def"},
+    }
+    resp = await api_client.post("/api/v1/notifications/push/subscribe", json=sub_body)
+    assert resp.status_code == 204
+
+    # повторная подписка тем же endpoint не плодит дубликаты
+    resp = await api_client.post("/api/v1/notifications/push/subscribe", json=sub_body)
+    assert resp.status_code == 204
+    rows = list(
+        (await db_session.execute(select(PushSubscription).where(PushSubscription.user_id == uid)))
+        .scalars()
+        .all()
+    )
+    assert len(rows) == 1
+    assert rows[0].endpoint == "https://push.example.com/sub/1"
+
+    # неполная подписка отклоняется
+    resp = await api_client.post(
+        "/api/v1/notifications/push/subscribe",
+        json={"endpoint": "https://push.example.com/sub/2", "keys": {}},
+    )
+    assert resp.status_code == 400
+
+    # отписка
+    resp = await api_client.request(
+        "DELETE", "/api/v1/notifications/push/subscribe", json=sub_body
+    )
+    assert resp.status_code == 204
+    db_session.expire_all()
+    remaining = (
+        await db_session.execute(select(PushSubscription).where(PushSubscription.user_id == uid))
+    ).scalars()
+    assert remaining.first() is None
+
+
+async def test_push_subscription_requires_auth(api_client):
+    resp = await api_client.post(
+        "/api/v1/notifications/push/subscribe",
+        json={"endpoint": "https://push.example.com/x", "keys": {"p256dh": "a", "auth": "b"}},
+    )
+    assert resp.status_code == 401

@@ -8,6 +8,8 @@ import { apiFetch } from "@/lib/api";
 
 // локальная настройка всплывающих: браузер спросит сам в первый раз
 const POPUP_SETTING_KEY = "nf-popup-notifications";
+// включены ли шторки web push (работают даже при закрытом сайте)
+const PUSH_SETTING_KEY = "nf-push-notifications";
 const POLL_SECONDS = 30;
 
 interface NotificationItem {
@@ -92,12 +94,19 @@ export default function NotificationsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [permission, setPermission] = useState<string>("default");
   const [popups, setPopups] = useState(false);
+  const [pushOn, setPushOn] = useState(false);
+  const [pushSupported, setPushSupported] = useState(true);
   // последний увиденный идентификатор: всё что выше — всплывает
   const lastSeenId = useRef<number | null>(null);
 
   useEffect(() => {
     // настройка всплывающих из прошлых визитов
     setPopups(localStorage.getItem(POPUP_SETTING_KEY) === "on");
+    // web push требует service worker и безопасный контекст
+    const sw = typeof navigator !== "undefined" && "serviceWorker" in navigator;
+    const pm = typeof window !== "undefined" && "PushManager" in window;
+    setPushSupported(Boolean(sw && pm));
+    if (sw && pm) setPushOn(localStorage.getItem(PUSH_SETTING_KEY) === "on");
     if (typeof Notification !== "undefined") {
       setPermission(Notification.permission);
     }
@@ -191,6 +200,69 @@ export default function NotificationsPage() {
     }
   }
 
+  async function enablePush() {
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setNotice("браузер не разрешил уведомления: шторки не включились");
+        return;
+      }
+      // service worker живёт в public/sw.js и переживает закрытие сайта
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      const { public_key: publicKey } = await apiFetch<{ public_key: string }>(
+        "/api/v1/notifications/push/key",
+      );
+      if (!publicKey) {
+        setNotice("шторки пока не настроены на сервере");
+        return;
+      }
+      // ключ приходит hex-строкой, браузеру нужен буфер
+      const bytes = Uint8Array.from(publicKey.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: bytes,
+      });
+      const subJson = subscription.toJSON();
+      await apiFetch("/api/v1/notifications/push/subscribe", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          endpoint: subJson.endpoint,
+          keys: subJson.keys ?? {},
+        }),
+      });
+      localStorage.setItem(PUSH_SETTING_KEY, "on");
+      setPushOn(true);
+      setNotice("готово: события будут приходить шторкой, даже если сайт закрыт");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function disablePush() {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        await apiFetch("/api/v1/notifications/push/subscribe", {
+          method: "DELETE",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            endpoint: subscription.endpoint,
+            keys: {},
+          }),
+        });
+        await subscription.unsubscribe();
+      }
+      localStorage.setItem(PUSH_SETTING_KEY, "off");
+      setPushOn(false);
+      setNotice("шторки отключены, события ждут на этой странице");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function readOne(id: number) {
     try {
       await apiFetch(`/api/v1/notifications/${id}/read`, { method: "POST" });
@@ -241,6 +313,13 @@ export default function NotificationsPage() {
       ) : null}
 
       <p>
+        {pushSupported ? (
+          <>
+            <button type="button" onClick={pushOn ? disablePush : enablePush}>
+              шторки на телефоне: {pushOn ? "вкл" : "выкл"}
+            </button>{" "}
+          </>
+        ) : null}
         <button type="button" onClick={togglePopups}>
           всплывающие: {popups ? "вкл" : "выкл"}
         </button>{" "}
@@ -251,6 +330,12 @@ export default function NotificationsPage() {
           очистить все
         </button>
       </p>
+      {pushSupported ? (
+        <p>
+          «шторки на телефоне» — события приходят уведомлением в шторку, даже когда
+          сайт закрыт
+        </p>
+      ) : null}
       <p>{unread > 0 ? `новых событий: ${unread}` : "новых событий нет"}</p>
 
       {notice ? <p role="status">{notice}</p> : null}

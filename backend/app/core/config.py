@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     # где живут загруженные аватарки (в докере — том)
     avatar_dir: str = "/app/uploads/avatars"
 
+    # vapid-ключи для web push (шторки на телефоне даже при закрытом сайте)
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    # адрес для связи с push-серверами браузеров через vapid-подпись
+    vapid_subject: str = "mailto:cyyy3710@gmail.com"
+
     @property
     def admin_subs(self) -> set[str]:
         return {sub.strip() for sub in self.admin_google_subs.split(",") if sub.strip()}
