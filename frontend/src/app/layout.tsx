@@ -4,9 +4,22 @@ import type { ReactNode } from "react";
 import SiteFooter from "@/components/SiteFooter";
 import "./base.css";
 
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://notfirst.ru";
+
 export const metadata: Metadata = {
-  title: "не первая",
-  description: "истории женщин с которыми можно себя соотнести",
+  metadataBase: new URL(site),
+  title: {
+    default: "не первая — истории женщин",
+    template: "%s",
+  },
+  description:
+    "бесплатная платформа историй женщин: биографии и личные истории о преодолении, с которыми можно себя соотнести",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "не первая",
+    locale: "ru_RU",
+  },
 };
 
 // тема применяется до первой отрисовки чтобы не было вспышки светлого

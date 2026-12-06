@@ -72,6 +72,14 @@ export async function generateMetadata({
   return {
     title: story ? `${story.title} — не первая` : "история — не первая",
     description: story?.short_description,
+    alternates: { canonical: `/stories/${slug}` },
+    openGraph: story
+      ? {
+          type: "article",
+          title: story.title,
+          description: story.short_description,
+        }
+      : undefined,
   };
 }
 
@@ -95,6 +103,26 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
       <SiteHeader />
       <main>
         <article>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Article",
+                headline: story.title,
+                description: story.short_description,
+                inLanguage: "ru",
+                articleSection: TYPE_LABELS[story.story_type] ?? story.story_type,
+                author: {
+                  "@type": "Person",
+                  name: story.author ? story.author.display_name : "не первая",
+                },
+                ...(story.author
+                  ? { url: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://notfirst.ru"}/u/${story.author.id}` }
+                  : {}),
+              }),
+            }}
+          />
           <h1>{story.title}</h1>
           <p>
             <FavoriteButton

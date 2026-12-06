@@ -77,6 +77,10 @@ export async function generateMetadata({
   const { profile } = await loadProfile(id);
   return {
     title: profile ? `${profile.display_name} — не первая` : "профиль — не первая",
+    description: profile
+      ? `истории и профиль авторки ${profile.display_name} на «не первой»`
+      : undefined,
+    alternates: { canonical: `/u/${id}` },
   };
 }
 

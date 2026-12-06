@@ -77,6 +77,20 @@ export default async function HomePage() {
       <SiteHeader />
       <main>
         <h1>не первая</h1>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "не первая",
+              description:
+                "бесплатная платформа историй женщин: биографии и личные истории о преодолении",
+              inLanguage: "ru",
+              url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://notfirst.ru",
+            }),
+          }}
+        />
         <p>истории женщин, с которыми можно себя соотнести</p>
 
         <GlobalSearch />

@@ -11,7 +11,10 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ doc: string }> }) {
   const { doc: slug } = await params;
   const doc = getLegalDoc(slug);
-  return { title: doc ? `${doc.title} — не первая` : "документ — не первая" };
+  return {
+    title: doc ? `${doc.title} — не первая` : "документ — не первая",
+    alternates: { canonical: `/legal/${slug}` },
+  };
 }
 
 export default async function LegalDocPage({ params }: { params: Promise<{ doc: string }> }) {

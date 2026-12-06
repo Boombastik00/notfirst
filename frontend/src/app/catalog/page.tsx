@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import type { Metadata } from "next";
 
 import FavoriteButton from "@/components/FavoriteButton";
 import FilterPanel, { type FilterGroups } from "@/components/FilterPanel";
@@ -93,6 +94,13 @@ async function loadCatalog(searchParams: Record<string, string | undefined>) {
 const num = (raw: string | undefined) => {
   const parsed = raw ? Number(raw) : NaN;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
+
+export const metadata: Metadata = {
+  title: "каталог историй — не первая",
+  description:
+    "все опубликованные истории женщин: фильтры по стране, профессии, сфере, сомнениям и темам",
+  alternates: { canonical: "/catalog" },
 };
 
 export default async function CatalogPage({

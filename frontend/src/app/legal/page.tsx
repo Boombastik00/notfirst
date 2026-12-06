@@ -3,7 +3,10 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { LEGAL_DOCS } from "@/lib/legal-docs";
 
-export const metadata = { title: "правовые документы — не первая" };
+export const metadata = {
+  title: "правовые документы — не первая",
+  alternates: { canonical: "/legal" },
+};
 
 export default function LegalIndexPage() {
   return (

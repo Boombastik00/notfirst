@@ -1,6 +1,11 @@
 # единая точка входа: сам получает сертификат и держит https
 # домен и email приходят из переменных окружения compose
 
+# единый вариант домена: всегда без www
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
 {$DOMAIN} {
 	encode gzip
 
