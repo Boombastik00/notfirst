@@ -96,6 +96,7 @@ export default function NotificationsPage() {
   const [popups, setPopups] = useState(false);
   const [pushOn, setPushOn] = useState(false);
   const [pushSupported, setPushSupported] = useState(true);
+  const [pushBusy, setPushBusy] = useState(false);
   // последний увиденный идентификатор: всё что выше — всплывает
   const lastSeenId = useRef<number | null>(null);
 
@@ -201,12 +202,54 @@ export default function NotificationsPage() {
   }
 
   async function enablePush() {
+    setError(null);
+    setNotice(null);
+    setPushBusy(true);
     try {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setNotice("браузер не разрешил уведомления: шторки не включились");
-        return;
-      }
+      await enablePushInner();
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function enablePushInner() {
+    if (typeof Notification === "undefined" || !("serviceWorker" in navigator)) {
+      setError("ваш браузер не умеет показывать уведомления");
+      return;
+    }
+    // уже заблокировано: заново спросить нельзя, подсказываем где включить
+    if (Notification.permission === "denied") {
+      setNotice(
+        "уведомления заблокированы для этого сайта: откройте настройки сайта " +
+          "(значок настроек слева от адресной строки) → уведомления → разрешить, " +
+          "затем нажмите кнопку ещё раз",
+      );
+      return;
+    }
+    // браузер может молча не показать запрос (например если его уже закрывали):
+    // ждём ответа максимум 12 секунд и подсказываем что делать
+    setNotice("спрашиваем браузер разрешение…");
+    let permission: string;
+    try {
+      permission = await Promise.race([
+        Notification.requestPermission(),
+        new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error("тишина")), 12000);
+        }),
+      ]);
+    } catch {
+      setNotice(
+        "браузер не показал запрос разрешения (возможно, его закрывали раньше). " +
+          "откройте настройки сайта слева от адресной строки → уведомления → разрешить " +
+          "и нажмите кнопку ещё раз",
+      );
+      return;
+    }
+    if (permission !== "granted") {
+      setNotice("браузер не разрешил уведомления: шторки не включились");
+      return;
+    }
+    try {
       // service worker живёт в public/sw.js и переживает закрытие сайта
       const registration = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
@@ -236,7 +279,12 @@ export default function NotificationsPage() {
       setPushOn(true);
       setNotice("готово: события будут приходить шторкой, даже если сайт закрыт");
     } catch (e) {
-      setError((e as Error).message);
+      // приватный режим chrome и другие капризы браузера попадают сюда
+      setError(
+        "не получилось включить шторки: " +
+          (e instanceof Error ? e.message : String(e)) +
+          ". если вы в приватном окне — откройте обычное",
+      );
     }
   }
 
@@ -315,8 +363,14 @@ export default function NotificationsPage() {
       <p>
         {pushSupported ? (
           <>
-            <button type="button" onClick={pushOn ? disablePush : enablePush}>
-              шторки на телефоне: {pushOn ? "вкл" : "выкл"}
+            <button
+              type="button"
+              onClick={pushOn ? disablePush : enablePush}
+              disabled={pushBusy}
+            >
+              {pushBusy
+                ? "включаем шторки…"
+                : `шторки на телефоне: ${pushOn ? "вкл" : "выкл"}`}
             </button>{" "}
           </>
         ) : null}
