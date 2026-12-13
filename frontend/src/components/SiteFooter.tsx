@@ -9,25 +9,41 @@ const LINKS = [
   { href: "/legal/content-license", label: "лицензия на истории" },
   { href: "/legal/moderation", label: "модерация" },
   { href: "/legal/data-deletion", label: "удаление данных" },
-  { href: "/legal/contacts", label: "контакты" },
 ];
 
 export default function SiteFooter() {
   return (
     <footer>
-      <nav>
-        <ul style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem 0.75rem", listStyle: "none", padding: 0 }}>
-          {LINKS.map((link) => (
-            <li key={link.href}>
-              <Link href={link.href}>{link.label}</Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* уведомление о рекомендательных технологиях обязано быть видимым (149-фз) */}
       <p>
         <Link href="/legal/recommendations">на информационном ресурсе применяются рекомендательные технологии</Link>
       </p>
-      <p>18+ · «не первая», открытый волонтёрский проект</p>
+
+      {/* простыня ссылок пряталась в раскрывающийся список: не перегружает страницу */}
+      <nav aria-label="документы">
+        <details>
+          <summary>документы</summary>
+          <ul
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "0.25rem 0.75rem",
+              listStyle: "none",
+              padding: 0,
+            }}
+          >
+            {LINKS.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href}>{link.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </nav>
+
+      <p>
+        <Link href="/legal/contacts">контакты</Link> · 18+ · «не первая», открытый волонтёрский проект
+      </p>
     </footer>
   );
 }

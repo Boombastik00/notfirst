@@ -161,10 +161,6 @@ export default async function FavoritesPage({
             )}
           </>
         )}
-
-        <p>
-          <Link href="/">← на главную</Link>
-        </p>
       </main>
     </>
   );

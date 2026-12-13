@@ -58,6 +58,18 @@ export default function FilterPanel({
   const [theme, setTheme] = useState(initial.theme);
   const [storyType, setStoryType] = useState(initial.story_type);
   const [sort, setSort] = useState(initial.sort);
+  // дополнительные фильтры скрыты: человек приходит с эмоциональным запросом,
+  // анкета на полэкрана её отпугивает. если что-то уже выбрано — раскрываем сами
+  const [showMore, setShowMore] = useState(
+    Boolean(
+      initial.country ||
+        initial.profession ||
+        initial.field ||
+        initial.obstacle ||
+        initial.story_type ||
+        (initial.sort && sortVariants.length > 1 && initial.sort !== sortVariants[0]?.value),
+    ),
+  );
 
   function search() {
     const qs = new URLSearchParams();
@@ -97,46 +109,6 @@ export default function FilterPanel({
 
         <div>
           <SearchSelect
-            label="страна"
-            value={country}
-            onChange={setCountry}
-            options={options.countries}
-            placeholder="все страны"
-          />
-        </div>
-
-        <div>
-          <SearchSelect
-            label="профессия"
-            value={profession}
-            onChange={setProfession}
-            options={options.professions}
-            placeholder="все профессии"
-          />
-        </div>
-
-        <div>
-          <SearchSelect
-            label="сфера"
-            value={field}
-            onChange={setField}
-            options={options.fields}
-            placeholder="все сферы"
-          />
-        </div>
-
-        <div>
-          <SearchSelect
-            label="сомнение"
-            value={obstacle}
-            onChange={setObstacle}
-            options={options.obstacles}
-            placeholder="все сомнения"
-          />
-        </div>
-
-        <div>
-          <SearchSelect
             label="тема"
             value={theme}
             onChange={setTheme}
@@ -145,28 +117,82 @@ export default function FilterPanel({
           />
         </div>
 
-        <label style={{ display: "block" }}>
-          тип:{" "}
-          <select value={storyType} onChange={(e) => setStoryType(e.target.value)}>
-            <option value="">любой</option>
-            {Object.entries(TYPE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p>
+          <button
+            type="button"
+            onClick={() => setShowMore((v) => !v)}
+            aria-expanded={showMore}
+          >
+            {showMore ? "скрыть дополнительные фильтры ▴" : "ещё фильтры ▾"}
+          </button>
+        </p>
 
-        <label style={{ display: "block" }}>
-          сортировка:{" "}
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            {sortVariants.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {showMore ? (
+          <>
+            <div>
+              <SearchSelect
+                label="страна"
+                value={country}
+                onChange={setCountry}
+                options={options.countries}
+                placeholder="все страны"
+              />
+            </div>
+
+            <div>
+              <SearchSelect
+                label="профессия"
+                value={profession}
+                onChange={setProfession}
+                options={options.professions}
+                placeholder="все профессии"
+              />
+            </div>
+
+            <div>
+              <SearchSelect
+                label="сфера"
+                value={field}
+                onChange={setField}
+                options={options.fields}
+                placeholder="все сферы"
+              />
+            </div>
+
+            <div>
+              <SearchSelect
+                label="сомнение"
+                value={obstacle}
+                onChange={setObstacle}
+                options={options.obstacles}
+                placeholder="все сомнения"
+              />
+            </div>
+
+            <label style={{ display: "block" }}>
+              тип:{" "}
+              <select value={storyType} onChange={(e) => setStoryType(e.target.value)}>
+                <option value="">любой</option>
+                {Object.entries(TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{ display: "block" }}>
+              сортировка:{" "}
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                {sortVariants.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : null}
 
         <p>
           <button type="submit">найти истории</button>{" "}

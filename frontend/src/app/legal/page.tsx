@@ -21,9 +21,6 @@ export default function LegalIndexPage() {
             </li>
           ))}
         </ul>
-        <p>
-          <Link href="/">← на главную</Link>
-        </p>
       </main>
     </>
   );

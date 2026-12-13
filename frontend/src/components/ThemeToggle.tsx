@@ -23,8 +23,15 @@ export default function ThemeToggle() {
   };
 
   return (
-    <button type="button" onClick={toggle} style={{ border: "none", background: "none", cursor: "pointer", padding: 0 }}>
-      {dark === null ? "тема" : dark ? "тема: светлая" : "тема: тёмная"}
+    <button
+      type="button"
+      onClick={toggle}
+      title="переключить тему"
+      aria-label="переключить тему"
+      style={{ border: "none", background: "none", cursor: "pointer", padding: 0 }}
+    >
+      {/* показываем текущую тему, а не куда переключим: пользовательница видит где она */}
+      {dark === null ? "тема" : dark ? "тема: тёмная" : "тема: светлая"}
     </button>
   );
 }

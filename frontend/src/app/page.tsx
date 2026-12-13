@@ -95,6 +95,37 @@ export default async function HomePage() {
 
         <GlobalSearch />
 
+        {/* живые темы: быстрый вход в каталог по тому что откликается */}
+        <nav aria-label="быстрый поиск по темам">
+          <p style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", margin: "0.25rem 0 0.75rem" }}>
+            {byGroup("themes")
+              .slice(0, 6)
+              .map((t) => (
+                <Link
+                  key={t.id}
+                  href={`/catalog?theme=${t.id}&show=1`}
+                  style={{
+                    border: "1px solid var(--border)",
+                    borderRadius: "999px",
+                    padding: "0.1rem 0.6rem",
+                    display: "inline-block",
+                  }}
+                >
+                  {t.name_ru}
+                </Link>
+              ))}
+          </p>
+        </nav>
+
+        {/* короткий вход в каталог: не заставляем листать историю дня до кнопки */}
+        <section style={{ borderTop: "1px solid var(--divider)", paddingTop: "0.75rem" }}>
+          <h2>каталог историй</h2>
+          <p style={{ color: "var(--muted)" }}>сортировка по темам, ситуациям и именам</p>
+          <p>
+            <Link href="/catalog">перейти в каталог</Link>
+          </p>
+        </section>
+
         {daily ? (
           <section>
             <h2>история дня</h2>
@@ -108,7 +139,22 @@ export default async function HomePage() {
                 {daily.story.profession ? ` · ${daily.story.profession}` : ""}
               </p>
               <p>{daily.story.short_description}</p>
+              <p>
+                <Link href={`/stories/${daily.story.slug}`}>читать историю →</Link>
+              </p>
             </article>
+          </section>
+        ) : null}
+
+        {!viewer.isAuthed ? (
+          <section style={{ borderTop: "1px solid var(--divider)", paddingTop: "0.75rem" }}>
+            <h2>хотите получать истории под вашу ситуацию?</h2>
+            <p style={{ color: "var(--muted)" }}>
+              зарегистрируйтесь — персональные подборки и история дня, которая отзывается именно вам
+            </p>
+            <p>
+              <Link href="/register">зарегистрироваться</Link>
+            </p>
           </section>
         ) : null}
 
@@ -146,16 +192,7 @@ export default async function HomePage() {
             }}
             favoriteSlugs={[...viewer.favoriteSlugs]}
           />
-        ) : (
-          <nav>
-            <p>
-              <Link href="/catalog">перейти в каталог историй</Link>
-            </p>
-            <p>
-              <Link href="/register">зарегистрироваться, чтобы получать персональные подборки</Link>
-            </p>
-          </nav>
-        )}
+        ) : null}
       </main>
     </>
   );

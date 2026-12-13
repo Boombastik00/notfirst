@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 
+import HeaderNavLink from "./HeaderNavLink";
 import LogoutButton from "./LogoutButton";
 import ThemeToggle from "./ThemeToggle";
 import type { MeInfo } from "@/lib/api";
@@ -42,7 +43,12 @@ export default async function SiteHeader() {
             <Link href="/">не первая</Link>
           </li>
           <li>
-            <Link href="/catalog">каталог</Link>
+            <HeaderNavLink href="/" exact>
+              главная
+            </HeaderNavLink>
+          </li>
+          <li>
+            <HeaderNavLink href="/catalog">каталог</HeaderNavLink>
           </li>
           <li>
             <ThemeToggle />

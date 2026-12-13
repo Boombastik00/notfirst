@@ -132,6 +132,12 @@ export default function LoginPage() {
           />
         </label>
 
+        {/* автоматического восстановления пока нет: честно говорим куда писать */}
+        <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
+          забыли пароль? напишите на{" "}
+          <a href="mailto:cyyy3710@gmail.com">cyyy3710@gmail.com</a> — поможем вручную
+        </p>
+
         {error ? <p style={{ color: "var(--error)" }}>{error}</p> : null}
 
         <button type="submit" disabled={busy}>

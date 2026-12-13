@@ -1,8 +1,12 @@
 // минимальный ходок в api: same-origin значит cookie уходят сами
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  // FormData сам ставит content-type с границей — не подменяем его на json
+  const isForm = typeof FormData !== "undefined" && init?.body instanceof FormData;
   const resp = await fetch(path, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    headers: isForm
+      ? (init?.headers ?? {})
+      : { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!resp.ok) {
     let detail = `ошибка ${resp.status}`;
